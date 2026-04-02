@@ -268,15 +268,15 @@ All three timelines are internally valid. Every floor acted correctly with the i
 
 ---
 
-# But Wait — You Can't Un-Dance a Song 🕺
+# But Wait — You Can't Un-Queue a Song 🕺
 
 Here's the thing that makes this hard. It's not just about which track *should* be #3.
 
 <v-clicks>
 
-- On Floor A, 200 people **already danced** to September. That happened. You can't take it back.
-- On Floor B, Gary and 12 loyal followers **already danced** to Macarena. Also happened.
-- Those experiences are **settled history**. The crowd's memory is the frontier.
+- Floor A has already **processed** September — the crowd heard it, the state changed. That's local and real.
+- Floor B has already **processed** Macarena — Gary's crowd heard *that*. Also local and real.
+- But the deeper issue: each floor **knows** these tracks were queued. That knowledge is **settled**. You can't un-know a fact.
 
 </v-clicks>
 
@@ -284,7 +284,7 @@ Here's the thing that makes this hard. It's not just about which track *should* 
 
 <div class="mt-4 concept-card">
 
-A **frontier** is a bookmark: "everything up to this point has been played and experienced — it's settled." The frontier only moves **forward**. It never goes back. You can rearrange what's *coming up*, but you can never un-play what's already hit the speakers. This is **monotonic** — like a ratchet, or time itself.
+A **frontier** is each floor's bookmark of what it **knows has been queued** — per origin. "I've seen tracks 1-5 from Floor A, tracks 1-3 from Floor B." The frontier only moves **forward**. It never goes back. This is **monotonic** — like a ratchet, or knowledge itself. You can't un-learn that September was queued.
 
 </div>
 
@@ -294,7 +294,7 @@ A **frontier** is a bookmark: "everything up to this point has been played and e
 
 <div class="mt-3 text-center text-lg">
 
-The **common frontier** is where *all* floors agree: "we've ALL played tracks 1-2." That's the bedrock. Everything after is up for reconciliation.
+The **common frontier** is the knowledge that *every* floor shares: "we all know about tracks 1-2 from each origin." For a floor to know this, it must have heard from **every other floor** — that's what gossip achieves. Everything after the common frontier is up for reconciliation.
 
 </div>
 
@@ -589,15 +589,15 @@ September and Macarena both have Σ=3 → tiebreak by floor UUID → A < B → *
 
 # Concurrent Groups & The Common Frontier
 
-The common frontier — tracks 1-2, the ones **all** floors had already played — is the bedrock. Everything above it gets replayed in total order.
+The common frontier — tracks 1-2, the ones **every floor knows about** — is the bedrock. Everything above it gets replayed in total order.
 
 <v-click>
 
 <div class="mt-2 concept-card">
 
-**What happens to Gary's Macarena?** It doesn't disappear — it's still in the playlist! But it gets slot 4, after September. The crowd on Floor A never danced to Macarena, but now it shows up in their future queue. Floor B already danced to it at position 3, but after rebuild it's at position 4 — the *experience* happened, the *canonical position* changed.
+**What happens to Gary's Macarena?** It doesn't disappear — it's still in the universal playlist! But it gets slot 4, after September. Floor A's crowd never heard it locally, but now it appears in their rebuilt queue. Floor B's crowd heard it at position 3, but the *canonical position* after reconciliation is 4 — local playback happened at a different moment, but the agreed-upon history is the same everywhere.
 
-Crucially: the **common frontier** (tracks 1-2) is **never rearranged**. Everyone already danced to those. The reconciliation only touches what came *after* the point where timelines diverged.
+Crucially: the **common frontier** (tracks 1-2) is **never rearranged**. Every floor already knows about those. The reconciliation only touches what came *after* the point where timelines diverged.
 
 </div>
 
@@ -968,7 +968,7 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 - **Idempotent merge**: hearing the same track twice changes nothing
 - **Commutative merge**: doesn't matter who syncs first
-- **Monotonic frontier**: only moves forward — you can't un-dance September
+- **Monotonic frontier**: knowledge only grows — you can't un-learn that September was queued
 - **Write-gating**: floors must be caught up before they can queue
 
 </v-clicks>
