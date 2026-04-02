@@ -186,27 +186,57 @@ The club opens Floor B across town. And Floor C on someone's phone. Now there's 
 </div>
 
 ---
-layout: center
----
 
-# What happens when Floor A and Floor B play different tracks at the same time?
+# The Fundamental Problem: Diverging Timelines
+
+When one DJ runs the show, there's one timeline. Everyone agrees on what happened and in what order. But the moment you have two independent floors...
+
+<v-clicks>
+
+- Each floor has its own **timeline** — its own sequence of events
+- These timelines **diverge** the moment the floors stop talking to each other
+- Each floor makes decisions based on **its own version of reality** — which may be incomplete or outdated
+- When the floors reconnect, their timelines must be **reconciled** — but they might contradict each other
+
+</v-clicks>
 
 <v-click>
 
-<div class="mt-8 flex justify-center items-start gap-16">
+<div class="mt-4 concept-card text-center">
+
+This is *the* fundamental problem of distributed systems: **there is no single timeline**. Every node lives in its own present, with its own partial view of the past. The question is: when these parallel realities collide, how do you merge them into one story everyone agrees on?
+
+</div>
+
+</v-click>
+
+---
+layout: center
+---
+
+# The Collision 💥
+
+<v-click>
+
+<div class="mt-4 text-lg text-center opacity-80 mb-8">
+Floor A and Floor B have been operating independently. Balance was $60.<br/>
+Now they reconnect...
+</div>
+
+<div class="flex justify-center items-start gap-16">
   <div class="flex flex-col items-center gap-2">
-    <div class="text-cyan font-bold text-lg">Floor A</div>
+    <div class="text-cyan font-bold text-lg">Floor A's timeline</div>
     <div class="border border-cyan/30 rounded-lg px-6 py-3 bg-cyan/5">
-      Withdraw $50
+      Withdrew $50 → balance is $10
     </div>
   </div>
   <div class="flex flex-col items-center gap-2 mt-8">
-    <div class="text-3xl text-pink font-bold">???</div>
+    <div class="text-3xl text-pink font-bold">💥</div>
   </div>
   <div class="flex flex-col items-center gap-2">
-    <div class="text-orange font-bold text-lg">Floor B</div>
+    <div class="text-orange font-bold text-lg">Floor B's timeline</div>
     <div class="border border-orange/30 rounded-lg px-6 py-3 bg-orange/5">
-      Withdraw $30
+      Withdrew $30 → balance is $30
     </div>
   </div>
 </div>
@@ -215,8 +245,34 @@ layout: center
 
 <v-click>
 
-<div class="mt-4 text-xl text-center opacity-80">
-DJ Commanded can't be on both floors. We need a new approach.
+<div class="mt-6 text-xl text-center opacity-80">
+Both timelines are valid. Both floors acted correctly with the information they had.<br/>
+But they <strong>can't both be right</strong>. This is the conflict.
+</div>
+
+</v-click>
+
+---
+
+# How Do You Resolve Diverging Timelines?
+
+Every distributed system must answer this question. The approaches differ:
+
+<v-clicks>
+
+- **Avoid the problem**: use a single coordinator (Commanded's approach — but now it's a bottleneck and a single point of failure)
+- **Last write wins**: pick whoever's timestamp is later (simple, but you lose data — and whose clock do you trust?)
+- **CRDTs**: design every data structure so merging is always safe (powerful, but constrains what you can build)
+- **Deterministic total order**: agree on a single merged timeline that every node can compute independently — then replay everything in that order
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card text-center">
+
+The last approach is what we'll explore. It doesn't avoid conflict — it gives every node the same, deterministic way to resolve it. The timelines don't need to agree in real-time. They just need to converge to the same story *eventually*.
+
 </div>
 
 </v-click>
