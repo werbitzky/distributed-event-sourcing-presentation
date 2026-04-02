@@ -712,6 +712,35 @@ But the **speakers**? That's a handler side effect. Irreversible. So:
 </v-click>
 
 ---
+
+# The Rebuild Chain
+
+After sync, this is what happens — in order, on every floor:
+
+```mermaid {scale: 0.7}
+graph LR
+    E["🗂️ All events<br/>(from all origins)"]:::step1 --> S["📋 Sort into global<br/>canonical total order"]:::step2
+    S --> A["🔄 Aggregate rebuild<br/>replay apply/2"]:::step3
+    A --> P["📺 Projection rebuild<br/>tear down + replay"]:::step4
+    P --> H["🔊 Handlers<br/>domain decision"]:::step5
+
+    classDef step1 fill:#6d28d9,stroke:#a855f7,stroke-width:2px,color:#fff
+    classDef step2 fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
+    classDef step3 fill:#db2777,stroke:#ec4899,stroke-width:2px,color:#fff
+    classDef step4 fill:#16a34a,stroke:#22c55e,stroke-width:2px,color:#fff
+    classDef step5 fill:#ea580c,stroke:#f97316,stroke-width:2px,color:#fff
+```
+
+<v-clicks>
+
+- **Sort**: all events from all origins are merged into one global canonical total order — same on every floor
+- **Aggregate**: state is rebuilt from scratch by replaying `apply/2` in that order. The aggregate's history **may change** — previously "latest" events now have concurrent events interleaved before them
+- **Projection**: the read model (Now Playing screen) is torn down and rebuilt by handling events in the same order. Deterministic — same result everywhere
+- **Handlers**: for each newly discovered concurrent event, the domain decides: fire the side effect? skip it? already handled locally? This is the only step that **can't be rewound**
+
+</v-clicks>
+
+---
 layout: section
 ---
 
