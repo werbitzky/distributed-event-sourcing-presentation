@@ -103,7 +103,8 @@ DJ Commanded's secret? **Event sourcing.** Every track that gets queued is an im
 - **Aggregate** — the playlist. Enforces rules via `execute/2` (can we add this?) and `apply/2` (update state)
 - **Command** — a request: "queue Stayin' Alive"
 - **Event** — an immutable fact: "Stayin' Alive was queued"
-- **Projection** — the "Now Playing" screen. Built by *handling* events. Writes to a database — has side effects!
+- **Event handler** — reacts to events with **side effects** (playing music from speakers, sending notifications)
+- **Projection** — a special handler that builds a **read model** (the "Now Playing" screen). Rebuildable: tear down, replay, same result
 
 </v-clicks>
 
@@ -127,20 +128,54 @@ end
 
 ---
 
-# Projections: The "Now Playing" Screen
+# Handlers & Projections: Side Effects
 
-Projections use `handle/2` (via the `project` macro), not `apply/2`. They write to databases — **side effects included**. They can't just be replayed; they need to be **torn down and rebuilt from scratch**.
+In Commanded, an **event handler** is anything that reacts to events with side effects. Projections are a *specific kind* of handler.
+
+<div class="grid grid-cols-2 gap-6 mt-3">
+<div class="border border-green/30 rounded-lg p-4 bg-green/5">
+
+### Projection 📺
+
+A handler that builds a **read model** (database table). Rebuildable: tear it down, replay events, get the same result. The "Now Playing" screen.
 
 ```elixir
 defmodule NowPlayingProjector do
   use Commanded.Projections.Ecto,
-    application: DiscoApp, repo: DiscoApp.Repo, name: "now_playing"
+    application: DiscoApp,
+    repo: DiscoApp.Repo,
+    name: "now_playing"
 
-  project %TrackQueued{title: title, position: pos}, _metadata, fn multi ->
-    Ecto.Multi.insert(multi, :track, %NowPlaying{title: title, position: pos})
+  project %TrackQueued{title: t, position: p},
+    _meta, fn multi ->
+      Ecto.Multi.insert(multi, :track,
+        %NowPlaying{title: t, position: p})
   end
 end
 ```
+
+</div>
+<div class="border border-orange/30 rounded-lg p-4 bg-orange/5">
+
+### Event handler 🔊
+
+A handler that triggers **irreversible side effects**. Sending a notification. Charging a credit card. Or: **actually playing a song from the speakers**. You can't un-blast a speaker.
+
+```elixir
+defmodule SpeakerHandler do
+  use Commanded.Event.Handler,
+    application: DiscoApp,
+    name: "speakers"
+
+  def handle(%TrackQueued{title: t}, _meta) do
+    Speakers.play(t)  # 🔊 irreversible!
+    :ok
+  end
+end
+```
+
+</div>
+</div>
 
 ---
 layout: center
@@ -618,23 +653,23 @@ This is the crucial distinction. Don't conflate them:
 <div class="grid grid-cols-2 gap-6 mt-4">
 <div class="border border-cyan/30 rounded-lg p-4 bg-cyan/5">
 
-### What each floor *actually played* 🔊
+### What each floor's speakers played 🔊
 
-Local, physical, different per floor, **can't be undone**
+**Event handler** side effect — local, irreversible
 
-- Floor A's speakers played: Stayin' Alive → Night Fever → September → Le Freak
-- Floor B's speakers played: Stayin' Alive → Night Fever → Macarena → Macarena (Remix)
-- These experiences happened. The crowds danced. You can't rewind a dance floor.
+- Floor A's speakers blasted: Stayin' Alive → Night Fever → September → Le Freak
+- Floor B's speakers blasted: Stayin' Alive → Night Fever → Macarena → Macarena (Remix)
+- These are irreversible handler effects. The sound waves left the building. You can't un-blast a speaker.
 
 </div>
 <div class="border border-purple/30 rounded-lg p-4 bg-purple/5">
 
 ### The canonical order 📋
 
-Logical, deterministic, **identical on every floor**
+**Projection** source — logical, deterministic, rebuildable
 
 - The total order of all events, computed independently by each floor
-- Used to rebuild the aggregate state and the "Now Playing" projection
+- Used to rebuild aggregate state and the "Now Playing" projection (tear down, replay, same result)
 - After sync: 1. Stayin' Alive 2. Night Fever 3. September 4. Macarena 5. Funkytown 6. Le Freak
 
 </div>
@@ -654,13 +689,15 @@ The canonical order is what the **aggregate state** is rebuilt from. What each f
 
 # So What Happens to Gary's Macarena?
 
-After sync, the aggregate replays all events in canonical total order. Now comes the **domain decision**:
+After sync, the **aggregate** replays all events in canonical total order — deterministic, same everywhere. The **projection** (Now Playing screen) is torn down and rebuilt to match. These are rebuildable. No problem.
+
+But the **speakers**? That's a handler side effect. Irreversible. So:
 
 <v-clicks>
 
-- Floor A never played Macarena locally. It just appeared in the canonical order at position 4. **Does Floor A now play it?** That's up to the domain.
-- Floor B already played Macarena locally at a different position. The canonical order puts it at 4. **Does Floor B replay it?** Again: domain decision.
-- Maybe the rule is: "play anything you haven't locally heard yet." Or: "skip tracks that conflict with what was already played." Or: "always follow the canonical order going forward, ignore the past divergence."
+- Floor A's speakers never played Macarena. The canonical order has it at position 4. **Does Floor A's speaker handler fire now?** That's a domain decision.
+- Floor B's speakers already blasted Macarena. **Does the handler fire again?** Probably not — but the domain decides.
+- The projection (Now Playing screen) rebuilds cleanly either way. The handler (speakers) needs its own idempotency logic: "have I already played this locally?"
 
 </v-clicks>
 
@@ -668,7 +705,7 @@ After sync, the aggregate replays all events in canonical total order. Now comes
 
 <div class="mt-4 concept-card">
 
-The engine gives you the canonical order and tells you which events were concurrent. **What you do with that information is your domain logic.** The common frontier (events every floor knows about) is never rearranged — reconciliation only touches what came after the divergence point.
+**Projections** are rebuildable — tear down, replay, same result. **Handlers** trigger irreversible effects — they need domain logic to decide what to do with newly discovered concurrent events. The engine gives you the canonical order and tells you which events were concurrent. What you *do* with that is your domain.
 
 </div>
 
@@ -910,19 +947,51 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 
 ---
 
-# Projections in Disco
+# Projections & Handlers in Disco
 
-Same as Commanded: projections `handle` events with **side effects**. Same contract: same events, same order, same "Now Playing" screen. When timelines merge, everything from the common frontier forward is **torn down and rebuilt** in total order.
+Same distinction as Commanded, but now with concurrent events in the mix:
+
+<div class="grid grid-cols-2 gap-6 mt-2">
+<div>
+
+### Projections — rebuildable ✅
+
+When timelines merge, projections are **torn down and rebuilt** in canonical total order. Same events + same order = same "Now Playing" screen.
 
 ```elixir
 defmodule NowPlayingProjector do
   use Disco.Projection, repo: DiscoApp.Repo
 
-  project %TrackQueued{title: title, position: pos}, _metadata, fn multi ->
-    Ecto.Multi.insert(multi, :track, %NowPlaying{title: title, position: pos})
+  project %TrackQueued{title: t, position: p},
+    _meta, fn multi ->
+      Ecto.Multi.insert(multi, :track,
+        %NowPlaying{title: t, position: p})
   end
 end
 ```
+
+</div>
+<div>
+
+### Handlers — irreversible ⚠️
+
+Handlers that trigger real-world effects (speakers, notifications) need **domain logic** to handle newly discovered concurrent events: skip if already fired locally? Fire for new ones only?
+
+```elixir
+defmodule SpeakerHandler do
+  use Disco.Event.Handler,
+    name: "speakers"
+
+  def handle(%TrackQueued{title: t}, meta) do
+    unless already_played_locally?(t),
+      do: Speakers.play(t)
+    :ok
+  end
+end
+```
+
+</div>
+</div>
 
 ---
 layout: section
