@@ -399,8 +399,6 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 </div>
 <div>
 
-<v-click>
-
 ### Properties
 
 <v-clicks>
@@ -409,8 +407,6 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 - Merge is **idempotent**: merging the same thing twice changes nothing (like pressing an elevator button)
 
 </v-clicks>
-
-</v-click>
 
 </div>
 </div>
@@ -507,8 +503,6 @@ The DAG reveals which events were **concurrent** — created without knowledge o
 
 </v-click>
 
-<v-click>
-
 ### How does the domain resolve this?
 
 <v-clicks>
@@ -520,8 +514,6 @@ The DAG reveals which events were **concurrent** — created without knowledge o
 - Because you can identify the concurrent group in the DAG, you can **skip or compensate** an entire branch if the domain says so
 
 </v-clicks>
-
-</v-click>
 
 ---
 layout: section
@@ -668,8 +660,6 @@ Think of a shared Google Doc: multiple people type at the same time, and their c
 
 </v-click>
 
-<v-click>
-
 <v-clicks>
 
 - **Commutative**: order doesn't matter — $f(a, b) = f(b, a)$, like adding numbers
@@ -677,8 +667,6 @@ Think of a shared Google Doc: multiple people type at the same time, and their c
 - **Idempotent**: doing it twice is the same as once — like pressing an elevator button
 
 </v-clicks>
-
-</v-click>
 
 <v-click>
 
@@ -758,8 +746,6 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 
 </v-click>
 
-<v-click>
-
 ### This is NOT free
 
 <v-clicks>
@@ -770,8 +756,6 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 - The tradeoff: you reason about concurrency in **business terms** (what should the bank do?) rather than **algebraic terms** (is this operation commutative?)
 
 </v-clicks>
-
-</v-click>
 
 ---
 
@@ -894,8 +878,6 @@ Tracking what we *contiguously* have from each origin
 }
 ```
 
-<v-click>
-
 ### Why contiguous?
 
 <v-clicks>
@@ -906,8 +888,6 @@ Tracking what we *contiguously* have from each origin
 - When `above` receives event 4 → frontier jumps to 5 (absorbing buffered 5), then 7 needs 6
 
 </v-clicks>
-
-</v-click>
 
 ---
 
