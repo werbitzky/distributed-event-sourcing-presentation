@@ -1,0 +1,124 @@
+:root {
+  --slidev-theme-primary: #06b6d4;
+  --slidev-theme-accents-teal: #06b6d4;
+  --slidev-theme-accents-orange: #f97316;
+  --slidev-theme-accents-pink: #ec4899;
+  --slidev-theme-accents-purple: #a855f7;
+}
+
+/* Dark base with gradient accents */
+.slidev-layout {
+  background: #0f0f23;
+  color: #e2e8f0;
+}
+
+/* Title slide gradient */
+.slidev-layout.cover,
+.slidev-layout.intro {
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 40%, #2d1b4e 70%, #0f0f23 100%);
+}
+
+/* Section header slides */
+.slidev-layout.section {
+  background: linear-gradient(135deg, #0f0f23 0%, #0c2d3e 60%, #0f0f23 100%);
+}
+
+/* Headings */
+h1 {
+  background: linear-gradient(135deg, #06b6d4, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 800;
+}
+
+h2 {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+h3 {
+  color: #06b6d4;
+  font-weight: 600;
+}
+
+/* Code blocks */
+.slidev-code-wrapper {
+  border-radius: 12px;
+  border: 1px solid rgba(6, 182, 212, 0.2);
+}
+
+/* Inline code */
+:not(pre) > code {
+  background: rgba(6, 182, 212, 0.15);
+  color: #06b6d4;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Links */
+a {
+  color: #06b6d4;
+}
+
+/* Math blocks */
+.katex {
+  font-size: 1.1em;
+}
+
+/* Emphasis text */
+strong {
+  color: #f97316;
+}
+
+em {
+  color: #a855f7;
+}
+
+/* Lists */
+li {
+  color: #cbd5e1;
+}
+
+li::marker {
+  color: #06b6d4;
+}
+
+/* Blockquotes */
+blockquote {
+  border-left: 4px solid #a855f7;
+  background: rgba(168, 85, 247, 0.1);
+  padding: 0.5em 1em;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Node color utility classes */
+.node-a { color: #06b6d4; }
+.node-b { color: #f97316; }
+.node-c { color: #ec4899; }
+
+.bg-node-a { background-color: #06b6d4; }
+.bg-node-b { background-color: #f97316; }
+.bg-node-c { background-color: #ec4899; }
+
+/* Gradient text utility */
+.gradient-text {
+  background: linear-gradient(135deg, #06b6d4, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Card-like containers */
+.concept-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(6, 182, 212, 0.2);
+  border-radius: 12px;
+  padding: 1.5em;
+}
+
+/* Slide transitions */
+.slidev-nav-go-forward .slidev-page-enter-active,
+.slidev-nav-go-backward .slidev-page-leave-active {
+  transition: all 0.3s ease;
+}
