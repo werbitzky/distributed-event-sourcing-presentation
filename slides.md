@@ -35,17 +35,22 @@ layout: center
 
 <v-click>
 
-<div class="mt-8 text-center">
-
-```
-   Node A                     Node B
-     │                          │
-     ├── Withdraw $50 ──►       │
-     │                ◄── Withdraw $30 ──┤
-     │                          │
-     ▼          ???             ▼
-```
-
+<div class="mt-8 flex justify-center items-start gap-16">
+  <div class="flex flex-col items-center gap-2">
+    <div class="text-cyan font-bold text-lg">Node A</div>
+    <div class="border border-cyan/30 rounded-lg px-6 py-3 bg-cyan/5">
+      Withdraw $50
+    </div>
+  </div>
+  <div class="flex flex-col items-center gap-2 mt-8">
+    <div class="text-3xl text-pink font-bold">???</div>
+  </div>
+  <div class="flex flex-col items-center gap-2">
+    <div class="text-orange font-bold text-lg">Node B</div>
+    <div class="border border-orange/30 rounded-lg px-6 py-3 bg-orange/5">
+      Withdraw $30
+    </div>
+  </div>
 </div>
 
 </v-click>
@@ -67,10 +72,10 @@ The pattern we know and love
 
 <v-clicks>
 
-- **Aggregate** — domain entity, enforces business rules
-- **Command** — intent to change state
-- **Event** — fact that happened, immutable record
-- **Projection** — read model built from events
+- **Aggregate** — a domain entity that enforces business rules
+- **Command** — an intent to change state ("withdraw $50")
+- **Event** — an immutable fact that something happened ("money was withdrawn")
+- **Projection** — a read model built by replaying events (your account balance view)
 
 </v-clicks>
 
@@ -80,12 +85,10 @@ The pattern we know and love
 defmodule BankAccount do
   defstruct [:balance]
 
-  # Command handler — validate & decide
   def execute(%BankAccount{balance: b}, %Withdraw{amount: a}) when b >= a do
     {:ok, [%MoneyWithdrawn{amount: a}]}
   end
 
-  # Event handler — apply state change
   def apply(%BankAccount{} = state, %MoneyWithdrawn{amount: a}) do
     %{state | balance: state.balance - a}
   end
@@ -100,20 +103,27 @@ end
 
 Single node, sequential processing
 
-```
-┌──────────────────────────────────────────────────┐
-│                    Commanded                       │
-│                                                    │
-│   Command ──► Aggregate ──► Events ──► EventStore │
-│                   ▲                       │        │
-│                   │                       ▼        │
-│              (replay events)         Projections   │
-│                                                    │
-│             ⚡ One process per aggregate            │
-│             ⚡ Sequential event numbers             │
-│             ⚡ Single source of truth               │
-└──────────────────────────────────────────────────┘
-```
+<div class="border border-slate-600 rounded-xl p-6 bg-slate-800/50 mt-2">
+  <div class="text-center text-slate-400 font-bold mb-4 text-lg">Commanded</div>
+  <div class="flex items-center justify-center gap-3 mb-4">
+    <div class="border border-cyan/40 rounded-lg px-3 py-1.5 text-cyan text-sm">Command</div>
+    <span class="text-slate-500">&#x2192;</span>
+    <div class="border border-purple/40 rounded-lg px-3 py-1.5 text-purple text-sm">Aggregate</div>
+    <span class="text-slate-500">&#x2192;</span>
+    <div class="border border-orange/40 rounded-lg px-3 py-1.5 text-orange text-sm">Events</div>
+    <span class="text-slate-500">&#x2192;</span>
+    <div class="border border-pink/40 rounded-lg px-3 py-1.5 text-pink text-sm">EventStore</div>
+    <span class="text-slate-500">&#x2192;</span>
+    <div class="border border-green/40 rounded-lg px-3 py-1.5 text-green text-sm">Projections</div>
+  </div>
+  <div class="flex items-center justify-center gap-2 text-sm text-slate-400">
+    <span>&#x26A1; One process per aggregate</span>
+    <span class="text-slate-600">|</span>
+    <span>&#x26A1; Sequential event numbers</span>
+    <span class="text-slate-600">|</span>
+    <span>&#x26A1; Single source of truth</span>
+  </div>
+</div>
 
 <v-click>
 
@@ -156,15 +166,41 @@ What changes when there's no single server?
 
 <v-clicks>
 
-- **Local-first** — works offline
+- **Local-first** — the app works fully offline, syncs when it can. Your phone, your laptop, a server — each is a full peer.
 - **No coordinator** — no single point of failure
-- **Concurrent writes** — multiple nodes can write
-- **Eventual convergence** — all nodes agree on state
+- **Concurrent writes** — multiple nodes can write at the same time
+- **Eventual convergence** — all nodes *eventually* agree on the same state
 
 </v-clicks>
 
 </div>
 </div>
+
+---
+
+# What Is a DAG?
+
+A **Directed Acyclic Graph** — sounds fancy, but it's just a family tree
+
+<v-clicks>
+
+- **Directed**: arrows only point one way (from cause to effect)
+- **Acyclic**: no loops — you can't be your own grandparent
+- **Graph**: dots connected by lines
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card">
+
+In our world: each **event is a dot**, and the **arrows show what that event knew about** when it was created. If event B has an arrow from event A, then B's creator had already seen A.
+
+Events with **no arrow between them**? They were created independently — neither knew about the other. We call these **concurrent**.
+
+</div>
+
+</v-click>
 
 ---
 
@@ -176,9 +212,69 @@ What changes when there's no single server?
 layout: section
 ---
 
+# Causality
+
+The only thing that matters is what you've *seen*
+
+---
+
+# The Key Insight
+
+<v-clicks>
+
+- In a distributed system, **there is no global clock**. Physical time is unreliable — clocks drift, networks have latency.
+- The *only* way a node can learn about another node is by **receiving a message** from it.
+- If Node B has never heard from Node A, then from B's perspective, **A's events haven't happened yet**.
+- What matters isn't *when* something happened on a wall clock — it's **what the node had seen** when it made its decision.
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card text-center">
+
+This is Lamport's insight (1978): **causality is defined by communication**.<br/>
+Two events are concurrent if neither could have influenced the other — because no message traveled between them.
+
+</div>
+
+</v-click>
+
+---
+
+# From Wall Clocks to Logical Clocks
+
+<v-clicks>
+
+- **Wall clock**: "This happened at 14:03:22" — but whose clock? What about clock skew?
+- **Logical clock**: "This happened *after* I saw your event #3" — precise, unforgeable
+- A logical clock doesn't measure *time*. It measures **causal knowledge** — what a node had seen.
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4">
+
+### What a logical clock answers
+
+| Question | Wall clock | Logical clock |
+|---|---|---|
+| When did this happen? | 14:03:22 (maybe) | After events X, Y, Z |
+| Did A happen before B? | Probably? | **Definitely** (or: they're concurrent) |
+| What did the node know? | No idea | **Exactly this** |
+
+</div>
+
+</v-click>
+
+---
+layout: section
+---
+
 # Vector Clocks
 
-How do we know what happened before what?
+A logical clock that tracks *every* node's knowledge
 
 ---
 
@@ -192,7 +288,9 @@ Each node maintains a counter *per known node*
 
 # Vector Clocks — Partial Order
 
-<div class="grid grid-cols-2 gap-8">
+A **partial order** means: some pairs are comparable, but some aren't — like tasks on a Kanban board, some must go in sequence, others can be done in parallel
+
+<div class="grid grid-cols-2 gap-8 mt-2">
 <div>
 
 ### Definition
@@ -207,7 +305,7 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 |---|---|
 | $VC_1 < VC_2$ | $e_1$ **happened before** $e_2$ |
 | $VC_1 > VC_2$ | $e_1$ **happened after** $e_2$ |
-| $VC_1 \parallel VC_2$ | **concurrent** — no causal relation |
+| $VC_1 \parallel VC_2$ | **concurrent** — neither knew about the other |
 
 </v-click>
 
@@ -220,11 +318,9 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 
 <v-clicks>
 
-- **Reflexive**: $VC \leq VC$
-- **Antisymmetric**: $VC_1 \leq VC_2 \land VC_2 \leq VC_1 \implies VC_1 = VC_2$
-- **Transitive**: $VC_1 \leq VC_2 \land VC_2 \leq VC_3 \implies VC_1 \leq VC_3$
-- **Merge** is commutative: $\text{merge}(a, b) = \text{merge}(b, a)$
-- **Merge** is idempotent: $\text{merge}(a, a) = a$
+- **Merge** = component-wise max: $\text{merge}(a, b)[k] = \max(a[k], b[k])$
+- Merge is **commutative**: order of merging doesn't matter ($a + b = b + a$)
+- Merge is **idempotent**: merging the same thing twice changes nothing (like pressing an elevator button twice)
 
 </v-clicks>
 
@@ -245,7 +341,7 @@ Everybody agrees, every time
 
 # From Partial to Total Order
 
-We need a **deterministic total order** that *every node computes identically*
+A **partial order** leaves some events side-by-side (concurrent). But to replay events, we need a **total order** — a single queue where every event has a definite position.
 
 <v-click>
 
@@ -259,7 +355,7 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 
 | Priority | Criterion | Intuition |
 |---|---|---|
-| 1st | $\sum VC$ (ascending) | Fewer causal dependencies → earlier |
+| 1st | $\sum VC$ (ascending) | Events that knew about less come first |
 | 2nd | Origin node UUID | Deterministic tiebreaker across nodes |
 | 3rd | Sequence number | Per-origin ordering |
 
@@ -267,12 +363,7 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 
 <v-click>
 
-### Mathematical guarantees
-
-- **Totality**: every pair of events has a defined order
-- **Antisymmetry**: $a \leq b \land b \leq a \implies a = b$
-- **Transitivity**: $a \leq b \land b \leq c \implies a \leq c$
-- *Formally verified in Lean 4 + TLA+*
+This gives us **totality** (every pair is ordered), **antisymmetry** and **transitivity** — a mathematically proven strict total order.
 
 </v-click>
 
@@ -283,12 +374,69 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 <TotalOrder />
 
 ---
+
+# Concurrent Groups & Domain Conflicts
+
+The DAG reveals which events were **concurrent** — created without knowledge of each other
+
+<v-click>
+
+<div class="mt-2 concept-card">
+
+**Example**: Node A withdraws $50, Node B withdraws $30 — concurrently. Balance was $60. In sequential Commanded, only one would succeed. But here, *both* nodes thought they had $60.
+
+</div>
+
+</v-click>
+
+<v-click>
+
+### How does the domain resolve this?
+
+<v-clicks>
+
+- The **total order** picks a deterministic winner — same on every node
+- During **aggregate replay**, concurrent events are applied in that fixed order
+- The aggregate's `execute/2` can **inspect the vector clock** to detect concurrency
+- Domain-specific strategies: *last-writer-wins*, *merge both*, *reject if concurrent and conflicting*
+- Because you can identify the concurrent group in the DAG, you can **skip or compensate** an entire branch if the domain says so
+
+</v-clicks>
+
+</v-click>
+
+---
 layout: section
 ---
 
-# The Eve-Flavored Commanded
+# Introducing Disco 🪩
 
-Same components, new guarantees
+***Dis**tributed **Co**nsensus — also: everyone dances to the same beat*
+
+---
+
+# What Is Disco?
+
+An **imagined redesign** of Commanded for the distributed world
+
+<v-clicks>
+
+- Same vocabulary: **aggregates, commands, events, projections**
+- But events carry **vector clocks** — their causal context
+- Every node computes the **same deterministic total order**
+- No coordinator. No leader election. No single point of failure.
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-6 concept-card">
+
+**Why "Disco"?** Short for **dis**tributed **co**nsensus. But also — imagine a dance floor with no DJ. Each dancer moves to their own rhythm. But the music propagates. Eventually, everyone hears the same tracks in the same order, and the whole floor is in sync. No choreographer required.
+
+</div>
+
+</v-click>
 
 ---
 
@@ -296,7 +444,7 @@ Same components, new guarantees
 
 ```elixir
 defmodule BankAccount do
-  use Eve.Aggregate
+  use Disco.Aggregate
 
   defstruct [:balance]
 
@@ -312,7 +460,7 @@ end
 
 <v-click>
 
-The `handle/2` and `apply/2` stay the same — the magic is in **what wraps the event**.
+The `execute/2` and `apply/2` stay the same — the magic is in **what wraps the event**.
 
 </v-click>
 
@@ -325,7 +473,7 @@ Events carry their **causal context**
 <v-click>
 
 ```elixir
-%Eve.Event{
+%Disco.Event{
   id: "evt-abc123",
   sequence: 3,                            # per-origin counter
   origin_node: "node-A",                  # which node created this
@@ -357,10 +505,10 @@ The **vector clock** tells every node *exactly* what this event knew about when 
 A node can only write if it's caught up
 
 ```elixir
-# Only executes if caught up to common frontier
-case Eve.execute(node, %Withdraw{amount: 50}, aggregate_id: account_id) do
+# Only executes if caught up to the common frontier
+case Disco.execute(node, %Withdraw{amount: 50}, aggregate_id: account_id) do
   {:ok, events} ->
-    # Events created with current vector clock
+    # Events stamped with current vector clock
     # Broadcast to peers via sync protocol
 
   {:error, :not_caught_up} ->
@@ -373,11 +521,9 @@ end
 
 ### Common Frontier
 
-The **component-wise minimum** across all connected peers:
+The **component-wise minimum** across all connected peers — the "everyone has at least seen *this much*" watermark:
 
 $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
-
-A node must have *at least* these events before writing.
 
 </v-click>
 
@@ -391,26 +537,60 @@ The key insight
 
 ---
 
+# What Are CRDTs?
+
+**Conflict-free Replicated Data Types** — data structures designed to be merged without coordination
+
+<v-click>
+
+Think of a shared Google Doc: multiple people type at the same time, and their changes merge automatically. That's the idea. CRDTs achieve this by requiring that every operation satisfies strict mathematical properties:
+
+</v-click>
+
+<v-click>
+
+<v-clicks>
+
+- **Commutative**: order doesn't matter — $f(a, b) = f(b, a)$, like adding numbers
+- **Associative**: grouping doesn't matter — $f(a, f(b, c)) = f(f(a, b), c)$
+- **Idempotent**: doing it twice is the same as once — like pressing an elevator button
+
+</v-clicks>
+
+</v-click>
+
+<v-click>
+
+<div class="mt-4 text-lg text-center">
+
+These are powerful but <strong>hard to design</strong>. What if we didn't need them?
+
+</div>
+
+</v-click>
+
+---
+
 # Why Projections Don't Need to Be CRDTs
 
 <div class="grid grid-cols-2 gap-8">
 <div>
 
-### CRDTs require
+### CRDTs require (for unordered operations)
 
 <v-clicks>
 
-- **Commutativity**: $f(a, b) = f(b, a)$
-- **Associativity**: $f(a, f(b, c)) = f(f(a, b), c)$
-- **Idempotency**: $f(a, a) = a$
-- Designed for **unordered** concurrent operations
+- Commutativity
+- Associativity
+- Idempotency
+- Complex data structure design
 
 </v-clicks>
 
 </div>
 <div>
 
-### Eve projections require
+### With total ordering, projections require
 
 <v-clicks>
 
@@ -424,9 +604,9 @@ The key insight
 
 <v-click>
 
-<div class="mt-8 text-center text-xl">
+<div class="mt-6 text-center text-xl">
 
-Because Eve guarantees a <strong>deterministic total order</strong>,<br/>
+Because the engine guarantees a <strong>deterministic total order</strong>,<br/>
 projections just need to be <strong>pure functions of ordered events</strong>.
 
 $$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{state}(n_i) = \text{state}(n_j)$$
@@ -441,7 +621,7 @@ $$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{s
 
 ```elixir
 defmodule AccountBalance do
-  use Eve.Projection
+  use Disco.Projection
 
   # Not a CRDT — just a deterministic function!
   def apply(state, %MoneyWithdrawn{amount: a}) do
@@ -460,7 +640,7 @@ end
 
 | Guarantee | Provided by |
 |---|---|
-| Events arrive in **total order** | Eve's deterministic ordering |
+| Events arrive in **total order** | Deterministic ordering engine |
 | **Same events** on all nodes | Sync protocol + causal frontier |
 | `apply/2` is **deterministic** | Developer's responsibility |
 | Result: **identical state** everywhere | Mathematical certainty |
@@ -540,10 +720,10 @@ Tracking what we *contiguously* have from each origin
 
 <v-clicks>
 
-- **Merge is idempotent**: receiving the same event twice is harmless
-- **Merge is commutative**: order of sync doesn't matter
-- **Frontier is monotonic**: it only moves forward
-- **Write-gating prevents stale writes**: nodes must be caught up
+- **Idempotent merge**: receiving the same event twice changes nothing
+- **Commutative merge**: order of syncing doesn't matter
+- **Monotonic frontier**: it only moves forward, never backwards — like a ratchet
+- **Write-gating**: nodes must be caught up before they can write
 
 </v-clicks>
 
@@ -552,13 +732,9 @@ Tracking what we *contiguously* have from each origin
 
 <v-click>
 
-<div class="mt-8 text-center concept-card">
+<div class="mt-6 text-center concept-card">
 
-**Eventual Consistency Theorem**: Given that all nodes eventually receive all events,
-and all nodes apply the same deterministic total ordering,
-all nodes converge to identical state.
-
-*Verified with Lean 4 proofs and TLA+ model checking.*
+**Eventual Consistency**: Given that all nodes eventually receive all events, and all nodes apply the same deterministic total ordering, all nodes converge to identical state. This is mathematically proven — not a hope, a guarantee.
 
 </div>
 
@@ -585,7 +761,7 @@ layout: section
 - **No coordinator** — no single point of failure
 - **Concurrent writes** — vector clocks track causality
 - **Deterministic convergence** — not eventual "maybe"
-- **Formally verified** — Lean 4 + TLA+ proofs
+- **Mathematically grounded** — proven properties
 - **Cryptographic integrity** — Ed25519 + BLAKE3
 
 </v-clicks>
@@ -597,9 +773,10 @@ layout: section
 
 <v-clicks>
 
-- Same `handle/2` + `apply/2` pattern
+- Same `execute/2` + `apply/2` pattern
 - Projections are just deterministic functions
 - No CRDT expertise required
+- Domain conflict resolution via DAG inspection
 - Write-gating protects against stale writes
 - Sync protocol handles the complexity
 
@@ -618,7 +795,7 @@ layout: center
 
 Same familiar patterns. <br/>
 New mathematical guarantees. <br/>
-No coordinator required.
+No DJ required — just Disco.
 
 </div>
 

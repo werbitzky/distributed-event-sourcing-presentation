@@ -3,123 +3,216 @@
 </script>
 
 <template>
-  <div class="flex flex-col items-center">
-    <svg viewBox="0 0 720 280" class="w-full max-w-2xl">
-      <defs>
-        <marker id="arrow-af" viewBox="0 0 10 7" refX="10" refY="3.5"
-          markerWidth="8" markerHeight="6" orient="auto">
-          <polygon points="0 0, 10 3.5, 0 7" fill="#475569" />
-        </marker>
-        <linearGradient id="grad-green" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:#22c55e" />
-          <stop offset="100%" style="stop-color:#16a34a" />
-        </linearGradient>
-      </defs>
+  <div class="af-container">
+    <div class="af-flow">
+      <!-- Event Store -->
+      <div v-click="1" class="af-box af-store">
+        <div class="af-box-title af-title-purple">Event Store</div>
+        <div class="af-events-grid">
+          <span class="af-evt af-evt-a">A&#x2082;</span>
+          <span class="af-evt af-evt-b">B&#x2081;</span>
+          <span class="af-evt af-evt-a">A&#x2081;</span>
+          <span class="af-evt af-evt-b">B&#x2082;</span>
+          <span class="af-evt af-evt-a">A&#x2083;</span>
+        </div>
+        <div class="af-sublabel">(unordered)</div>
+      </div>
 
-      <!-- Step 1: Event Store -->
-      <g v-click="1">
-        <rect x="20" y="50" width="140" height="170" rx="10" fill="rgba(168,85,247,0.08)" stroke="#a855f7" stroke-width="2" />
-        <text x="90" y="40" text-anchor="middle" fill="#a855f7" font-size="14" font-weight="700">Event Store</text>
+      <!-- Arrow -->
+      <div v-click="2" class="af-arrow">sort &#x2192;</div>
 
-        <!-- Unordered events -->
-        <circle cx="55" cy="95" r="14" fill="#06b6d4" opacity="0.8" />
-        <text x="55" y="99" text-anchor="middle" fill="white" font-size="10" font-weight="600">A₂</text>
+      <!-- Total Order -->
+      <div v-click="2" class="af-box af-order">
+        <div class="af-box-title af-title-teal">Total Order</div>
+        <div class="af-ordered-list">
+          <div class="af-ordered-item af-oi-a"><span class="af-onum">1</span><span class="af-evt af-evt-a">A&#x2081;</span></div>
+          <div class="af-ordered-item af-oi-b"><span class="af-onum">2</span><span class="af-evt af-evt-b">B&#x2081;</span></div>
+          <div class="af-ordered-item af-oi-a"><span class="af-onum">3</span><span class="af-evt af-evt-a">A&#x2082;</span></div>
+          <div class="af-ordered-item af-oi-b"><span class="af-onum">4</span><span class="af-evt af-evt-b">B&#x2082;</span></div>
+          <div class="af-ordered-item af-oi-a"><span class="af-onum">5</span><span class="af-evt af-evt-a">A&#x2083;</span></div>
+        </div>
+      </div>
 
-        <circle cx="105" cy="95" r="14" fill="#f97316" opacity="0.8" />
-        <text x="105" y="99" text-anchor="middle" fill="white" font-size="10" font-weight="600">B₁</text>
+      <!-- Arrow -->
+      <div v-click="3" class="af-arrow">replay &#x2192;</div>
 
-        <circle cx="55" cy="140" r="14" fill="#06b6d4" opacity="0.8" />
-        <text x="55" y="144" text-anchor="middle" fill="white" font-size="10" font-weight="600">A₁</text>
+      <!-- Aggregate -->
+      <div v-click="3" class="af-box af-aggregate">
+        <div class="af-box-title af-title-pink">Aggregate</div>
+        <div class="af-replay-log">
+          <div class="af-replay-line af-dim">initial: $200</div>
+          <div class="af-replay-line">apply(A&#x2081;) &#x2192; $150</div>
+          <div class="af-replay-line">apply(B&#x2081;) &#x2192; $120</div>
+          <div class="af-replay-line">apply(A&#x2082;) &#x2192; $70</div>
+          <div class="af-replay-line">apply(B&#x2082;) &#x2192; $40</div>
+          <div class="af-replay-line">apply(A&#x2083;) &#x2192; $20</div>
+          <div class="af-replay-result">= $20 &#x2713;</div>
+        </div>
+      </div>
 
-        <circle cx="105" cy="140" r="14" fill="#f97316" opacity="0.8" />
-        <text x="105" y="144" text-anchor="middle" fill="white" font-size="10" font-weight="600">B₂</text>
+      <!-- Arrow -->
+      <div v-click="4" class="af-arrow">update &#x2192;</div>
 
-        <circle cx="80" cy="185" r="14" fill="#06b6d4" opacity="0.8" />
-        <text x="80" y="189" text-anchor="middle" fill="white" font-size="10" font-weight="600">A₃</text>
+      <!-- Projection -->
+      <div v-click="4" class="af-box af-projection">
+        <div class="af-box-title af-title-green">Projection</div>
+        <div class="af-proj-content">
+          <div class="af-proj-label">account_42:</div>
+          <div class="af-proj-value">$20.00</div>
+          <div class="af-proj-meta">5 events applied</div>
+          <div class="af-proj-meta">deterministic &#x2713;</div>
+        </div>
+      </div>
+    </div>
 
-        <text x="90" y="215" text-anchor="middle" fill="#64748b" font-size="10">(unordered)</text>
-      </g>
-
-      <!-- Arrow 1 -->
-      <g v-click="2">
-        <line x1="165" y1="135" x2="210" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arrow-af)" />
-        <text x="187" y="125" text-anchor="middle" fill="#64748b" font-size="10">sort</text>
-      </g>
-
-      <!-- Step 2: Total Order -->
-      <g v-click="2">
-        <rect x="215" y="50" width="140" height="170" rx="10" fill="rgba(6,182,212,0.08)" stroke="#06b6d4" stroke-width="2" />
-        <text x="285" y="40" text-anchor="middle" fill="#06b6d4" font-size="14" font-weight="700">Total Order</text>
-
-        <rect x="230" y="75" width="110" height="24" rx="6" fill="rgba(6,182,212,0.15)" />
-        <text x="242" y="91" fill="#a855f7" font-size="11" font-weight="700">1</text>
-        <circle cx="270" cy="87" r="10" fill="#06b6d4" opacity="0.8" />
-        <text x="270" y="91" text-anchor="middle" fill="white" font-size="9" font-weight="600">A₁</text>
-
-        <rect x="230" y="103" width="110" height="24" rx="6" fill="rgba(249,115,22,0.15)" />
-        <text x="242" y="119" fill="#a855f7" font-size="11" font-weight="700">2</text>
-        <circle cx="270" cy="115" r="10" fill="#f97316" opacity="0.8" />
-        <text x="270" y="119" text-anchor="middle" fill="white" font-size="9" font-weight="600">B₁</text>
-
-        <rect x="230" y="131" width="110" height="24" rx="6" fill="rgba(6,182,212,0.15)" />
-        <text x="242" y="147" fill="#a855f7" font-size="11" font-weight="700">3</text>
-        <circle cx="270" cy="143" r="10" fill="#06b6d4" opacity="0.8" />
-        <text x="270" y="147" text-anchor="middle" fill="white" font-size="9" font-weight="600">A₂</text>
-
-        <rect x="230" y="159" width="110" height="24" rx="6" fill="rgba(249,115,22,0.15)" />
-        <text x="242" y="175" fill="#a855f7" font-size="11" font-weight="700">4</text>
-        <circle cx="270" cy="171" r="10" fill="#f97316" opacity="0.8" />
-        <text x="270" y="175" text-anchor="middle" fill="white" font-size="9" font-weight="600">B₂</text>
-
-        <rect x="230" y="187" width="110" height="24" rx="6" fill="rgba(6,182,212,0.15)" />
-        <text x="242" y="203" fill="#a855f7" font-size="11" font-weight="700">5</text>
-        <circle cx="270" cy="199" r="10" fill="#06b6d4" opacity="0.8" />
-        <text x="270" y="203" text-anchor="middle" fill="white" font-size="9" font-weight="600">A₃</text>
-      </g>
-
-      <!-- Arrow 2 -->
-      <g v-click="3">
-        <line x1="360" y1="135" x2="405" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arrow-af)" />
-        <text x="382" y="125" text-anchor="middle" fill="#64748b" font-size="10">replay</text>
-      </g>
-
-      <!-- Step 3: Aggregate replay -->
-      <g v-click="3">
-        <rect x="410" y="60" width="130" height="150" rx="10" fill="rgba(236,72,153,0.08)" stroke="#ec4899" stroke-width="2" />
-        <text x="475" y="50" text-anchor="middle" fill="#ec4899" font-size="14" font-weight="700">Aggregate</text>
-
-        <text x="475" y="90" text-anchor="middle" fill="#64748b" font-size="11">Default::default()</text>
-        <text x="475" y="115" text-anchor="middle" fill="#e2e8f0" font-size="12">apply(A₁) → $100</text>
-        <text x="475" y="135" text-anchor="middle" fill="#e2e8f0" font-size="12">apply(B₁) → $70</text>
-        <text x="475" y="155" text-anchor="middle" fill="#e2e8f0" font-size="12">apply(A₂) → $50</text>
-        <text x="475" y="175" text-anchor="middle" fill="#e2e8f0" font-size="12">apply(B₂) → $20</text>
-        <text x="475" y="195" text-anchor="middle" fill="#22c55e" font-size="13" font-weight="700">= $20 ✓</text>
-      </g>
-
-      <!-- Arrow 3 -->
-      <g v-click="4">
-        <line x1="545" y1="135" x2="590" y2="135" stroke="#475569" stroke-width="2" marker-end="url(#arrow-af)" />
-        <text x="567" y="125" text-anchor="middle" fill="#64748b" font-size="10">update</text>
-      </g>
-
-      <!-- Step 4: Projection -->
-      <g v-click="4">
-        <rect x="595" y="75" width="110" height="120" rx="10" fill="rgba(34,197,94,0.08)" stroke="#22c55e" stroke-width="2" />
-        <text x="650" y="65" text-anchor="middle" fill="#22c55e" font-size="14" font-weight="700">Projection</text>
-
-        <text x="650" y="115" text-anchor="middle" fill="#e2e8f0" font-size="12">account_42:</text>
-        <text x="650" y="140" text-anchor="middle" fill="#22c55e" font-size="18" font-weight="700">$20.00</text>
-        <text x="650" y="165" text-anchor="middle" fill="#64748b" font-size="10">5 events applied</text>
-        <text x="650" y="180" text-anchor="middle" fill="#64748b" font-size="10">deterministic ✓</text>
-      </g>
-
-      <!-- Bottom note -->
-      <g v-click="5">
-        <rect x="120" y="240" width="480" height="30" rx="8" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1" />
-        <text x="360" y="260" text-anchor="middle" fill="#a855f7" font-size="12" font-weight="600">
-          Same events + same total order = identical state on every node
-        </text>
-      </g>
-    </svg>
+    <!-- Bottom note -->
+    <div v-click="5" class="af-note">
+      Same events + same total order = identical state on every node
+    </div>
   </div>
 </template>
+
+<style scoped>
+.af-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.af-flow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.af-box {
+  border-radius: 10px;
+  border: 2px solid;
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 7rem;
+}
+
+.af-store { border-color: #a855f7; background: rgba(168, 85, 247, 0.06); }
+.af-order { border-color: #06b6d4; background: rgba(6, 182, 212, 0.06); }
+.af-aggregate { border-color: #ec4899; background: rgba(236, 72, 153, 0.06); }
+.af-projection { border-color: #22c55e; background: rgba(34, 197, 94, 0.06); }
+
+.af-box-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.af-title-purple { color: #a855f7; }
+.af-title-teal { color: #06b6d4; }
+.af-title-pink { color: #ec4899; }
+.af-title-green { color: #22c55e; }
+
+.af-events-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  justify-items: center;
+}
+
+.af-evt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: white;
+}
+
+.af-evt-a { background: #06b6d4; }
+.af-evt-b { background: #f97316; }
+
+.af-sublabel {
+  text-align: center;
+  font-size: 0.65rem;
+  color: #64748b;
+}
+
+.af-arrow {
+  color: #64748b;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.af-ordered-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.af-ordered-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 5px;
+}
+
+.af-oi-a { background: rgba(6, 182, 212, 0.12); }
+.af-oi-b { background: rgba(249, 115, 22, 0.12); }
+
+.af-onum {
+  color: #a855f7;
+  font-weight: 700;
+  font-size: 0.7rem;
+  min-width: 0.8rem;
+}
+
+.af-replay-log {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.af-dim { color: #64748b; }
+
+.af-replay-result {
+  color: #22c55e;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.af-proj-content {
+  text-align: center;
+}
+
+.af-proj-label {
+  font-size: 0.75rem;
+  color: #e2e8f0;
+}
+
+.af-proj-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #22c55e;
+}
+
+.af-proj-meta {
+  font-size: 0.65rem;
+  color: #64748b;
+}
+
+.af-note {
+  background: rgba(168, 85, 247, 0.1);
+  border: 1px solid #a855f7;
+  border-radius: 8px;
+  padding: 0.4rem 1.5rem;
+  color: #a855f7;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-align: center;
+}
+</style>

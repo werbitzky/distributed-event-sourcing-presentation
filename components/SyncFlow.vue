@@ -4,78 +4,177 @@
 </script>
 
 <template>
-  <div class="flex flex-col items-center">
-    <svg viewBox="0 0 720 340" class="w-full max-w-2xl">
-      <defs>
-        <marker id="arrow-sf-r" viewBox="0 0 10 7" refX="10" refY="3.5"
-          markerWidth="8" markerHeight="6" orient="auto">
-          <polygon points="0 0, 10 3.5, 0 7" fill="#a855f7" />
-        </marker>
-        <marker id="arrow-sf-l" viewBox="0 0 10 7" refX="0" refY="3.5"
-          markerWidth="8" markerHeight="6" orient="auto-start-reverse">
-          <polygon points="0 0, 10 3.5, 0 7" fill="#06b6d4" />
-        </marker>
-      </defs>
+  <div class="sf-container">
+    <!-- Node headers -->
+    <div class="sf-header">
+      <div class="sf-node sf-node-a">Node A</div>
+      <div class="sf-middle-label"></div>
+      <div class="sf-node sf-node-b">Node B</div>
+    </div>
 
-      <!-- Node boxes -->
-      <rect x="30" y="20" width="160" height="300" rx="12" fill="rgba(6,182,212,0.08)" stroke="#06b6d4" stroke-width="2" />
-      <text x="110" y="50" text-anchor="middle" fill="#06b6d4" font-size="16" font-weight="700">Node A</text>
+    <!-- Step 1: Exchange state -->
+    <div v-click class="sf-step">
+      <div class="sf-side sf-side-a">frontier: {A:3}</div>
+      <div class="sf-arrows">
+        <div class="sf-arrow sf-arrow-right sf-arrow-purple">State {frontier: {A:3}} &#x2192;</div>
+        <div class="sf-arrow sf-arrow-left sf-arrow-purple">&#x2190; State {frontier: {B:2}}</div>
+      </div>
+      <div class="sf-side sf-side-b">frontier: {B:2}</div>
+    </div>
 
-      <rect x="530" y="20" width="160" height="300" rx="12" fill="rgba(249,115,22,0.08)" stroke="#f97316" stroke-width="2" />
-      <text x="610" y="50" text-anchor="middle" fill="#f97316" font-size="16" font-weight="700">Node B</text>
+    <!-- Step 2: Compare frontiers -->
+    <div v-click="2" class="sf-compare">
+      A missing B's events, B missing A's
+    </div>
 
-      <!-- Step 1: Connect & exchange state -->
-      <g v-click="1">
-        <text x="110" y="85" text-anchor="middle" fill="#64748b" font-size="11">frontier: {A:3}</text>
-        <text x="610" y="85" text-anchor="middle" fill="#64748b" font-size="11">frontier: {B:2}</text>
+    <!-- Step 3: Exchange event batches -->
+    <div v-click="3" class="sf-step">
+      <div class="sf-side sf-side-a"></div>
+      <div class="sf-arrows">
+        <div class="sf-arrow sf-arrow-right sf-arrow-teal">EventBatch [A&#x2081;, A&#x2082;, A&#x2083;] &#x2192;</div>
+        <div class="sf-arrow sf-arrow-left sf-arrow-orange">&#x2190; EventBatch [B&#x2081;, B&#x2082;]</div>
+      </div>
+      <div class="sf-side sf-side-b"></div>
+    </div>
 
-        <line x1="190" y1="100" x2="530" y2="100" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow-sf-r)" />
-        <rect x="280" y="88" width="160" height="22" rx="6" fill="rgba(168,85,247,0.15)" />
-        <text x="360" y="103" text-anchor="middle" fill="#a855f7" font-size="11" font-weight="600">State {frontier: {A:3}}</text>
+    <!-- Step 4: Validate & merge -->
+    <div v-click="4" class="sf-step">
+      <div class="sf-side sf-side-a sf-validate">
+        <div>Validate each event</div>
+        <div>Check causal deps</div>
+        <div>Advance frontier</div>
+      </div>
+      <div class="sf-arrows"></div>
+      <div class="sf-side sf-side-b sf-validate">
+        <div>Validate each event</div>
+        <div>Check causal deps</div>
+        <div>Advance frontier</div>
+      </div>
+    </div>
 
-        <line x1="530" y1="115" x2="190" y2="115" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow-sf-l)" />
-        <rect x="280" y="108" width="160" height="22" rx="6" fill="rgba(168,85,247,0.15)" />
-        <text x="360" y="123" text-anchor="middle" fill="#a855f7" font-size="11" font-weight="600">State {frontier: {B:2}}</text>
-      </g>
-
-      <!-- Step 2: Compare frontiers -->
-      <g v-click="2">
-        <rect x="250" y="140" width="220" height="24" rx="8" fill="rgba(236,72,153,0.1)" stroke="#ec4899" stroke-width="1" />
-        <text x="360" y="157" text-anchor="middle" fill="#ec4899" font-size="12">A missing B's events, B missing A's</text>
-      </g>
-
-      <!-- Step 3: Exchange event batches -->
-      <g v-click="3">
-        <line x1="190" y1="185" x2="530" y2="185" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-sf-r)" />
-        <rect x="260" y="173" width="200" height="22" rx="6" fill="rgba(6,182,212,0.15)" />
-        <text x="360" y="188" text-anchor="middle" fill="#06b6d4" font-size="11" font-weight="600">EventBatch [A₁, A₂, A₃]</text>
-
-        <line x1="530" y1="205" x2="190" y2="205" stroke="#f97316" stroke-width="2" marker-end="url(#arrow-sf-l)" />
-        <rect x="260" y="197" width="200" height="22" rx="6" fill="rgba(249,115,22,0.15)" />
-        <text x="360" y="212" text-anchor="middle" fill="#f97316" font-size="11" font-weight="600">EventBatch [B₁, B₂]</text>
-      </g>
-
-      <!-- Step 4: Validate & merge -->
-      <g v-click="4">
-        <text x="110" y="245" text-anchor="middle" fill="#94a3b8" font-size="11">Validate each event</text>
-        <text x="110" y="260" text-anchor="middle" fill="#94a3b8" font-size="11">Check causal deps</text>
-        <text x="110" y="275" text-anchor="middle" fill="#94a3b8" font-size="11">Advance frontier</text>
-
-        <text x="610" y="245" text-anchor="middle" fill="#94a3b8" font-size="11">Validate each event</text>
-        <text x="610" y="260" text-anchor="middle" fill="#94a3b8" font-size="11">Check causal deps</text>
-        <text x="610" y="275" text-anchor="middle" fill="#94a3b8" font-size="11">Advance frontier</text>
-      </g>
-
-      <!-- Step 5: Converged -->
-      <g v-click="5">
-        <rect x="50" y="288" width="120" height="24" rx="6" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="1" />
-        <text x="110" y="305" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="600">{A:3, B:2}</text>
-
-        <rect x="550" y="288" width="120" height="24" rx="6" fill="rgba(34,197,94,0.15)" stroke="#22c55e" stroke-width="1" />
-        <text x="610" y="305" text-anchor="middle" fill="#22c55e" font-size="12" font-weight="600">{A:3, B:2}</text>
-
-        <text x="360" y="308" text-anchor="middle" fill="#22c55e" font-size="13" font-weight="700">Converged!</text>
-      </g>
-    </svg>
+    <!-- Step 5: Converged -->
+    <div v-click="5" class="sf-step sf-converged-step">
+      <div class="sf-converged-badge">{A:3, B:2}</div>
+      <div class="sf-converged-label">Converged!</div>
+      <div class="sf-converged-badge">{A:3, B:2}</div>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.sf-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.sf-header {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  text-align: center;
+}
+
+.sf-node {
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0.4rem;
+  border-radius: 8px;
+}
+
+.sf-node-a {
+  color: #06b6d4;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.sf-node-b {
+  color: #f97316;
+  background: rgba(249, 115, 22, 0.08);
+  border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.sf-step {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sf-side {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.sf-arrows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sf-arrow {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+}
+
+.sf-arrow-purple {
+  background: rgba(168, 85, 247, 0.12);
+  color: #a855f7;
+}
+
+.sf-arrow-teal {
+  background: rgba(6, 182, 212, 0.12);
+  color: #06b6d4;
+}
+
+.sf-arrow-orange {
+  background: rgba(249, 115, 22, 0.12);
+  color: #f97316;
+}
+
+.sf-compare {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #ec4899;
+  background: rgba(236, 72, 153, 0.08);
+  border: 1px solid rgba(236, 72, 153, 0.3);
+  border-radius: 8px;
+  padding: 0.3rem 1rem;
+  max-width: 20rem;
+  margin: 0 auto;
+}
+
+.sf-validate {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.sf-converged-step {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.sf-converged-badge {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid #22c55e;
+  color: #22c55e;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 6px;
+}
+
+.sf-converged-label {
+  color: #22c55e;
+  font-weight: 700;
+  font-size: 1rem;
+}
+</style>
