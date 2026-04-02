@@ -342,9 +342,9 @@ Each node keeps a counter **per known node**. When you create an event, you bump
 
 | Action | Clock |
 |---|---|
-| Create A₁ | <span class="text-cyan">{A:1, B:0}</span> |
-| Create A₂ | <span class="text-cyan">{A:2, B:0}</span> |
-| Sync ← B | <span class="text-purple">{A:2, B:2}</span> |
+| Create A₁ | `[A:1, B:0]` |
+| Create A₂ | `[A:2, B:0]` |
+| Sync ← B | `[A:2, B:2]` |
 
 </div>
 <div>
@@ -353,9 +353,9 @@ Each node keeps a counter **per known node**. When you create an event, you bump
 
 | Action | Clock |
 |---|---|
-| Create B₁ | <span class="text-orange">{A:0, B:1}</span> |
-| Sync ← A | <span class="text-purple">{A:2, B:1}</span> |
-| Create B₂ | <span class="text-orange">{A:2, B:2}</span> |
+| Create B₁ | `[A:0, B:1]` |
+| Sync ← A | `[A:2, B:1]` |
+| Create B₂ | `[A:2, B:2]` |
 
 </div>
 </div>
@@ -364,7 +364,7 @@ Each node keeps a counter **per known node**. When you create an event, you bump
 
 <div class="mt-4 concept-card text-center">
 
-**merge(a, b)** = component-wise max → {A: max(2,2), B: max(0,2)} = {A:2, B:2}<br/>
+**merge(a, b)** = component-wise max → `[A: max(2,2), B: max(0,2)]` = `[A:2, B:2]`<br/>
 Both nodes end up with the same causal knowledge!
 
 </div>
@@ -601,8 +601,8 @@ Events carry their **causal context**
   aggregate_id: "account-42",
   payload: %MoneyWithdrawn{amount: 50},
   created_at: ~U[2026-04-02 10:30:00Z],
-  content_hash: <<0xAB, 0xCD, ...>>,      # BLAKE3 integrity
-  signature: "ed25519:..."                 # cryptographic proof
+  content_hash: <<0xAB, 0xCD, ...>>,      # fingerprint of the content
+  signature: "ed25519:..."                 # proves who wrote it
 }
 ```
 
@@ -610,9 +610,11 @@ Events carry their **causal context**
 
 <v-click>
 
-<div class="mt-4 text-lg">
+<div class="mt-2 concept-card">
 
-The **vector clock** tells every node *exactly* what this event knew about when it was created.
+**BLAKE3** (content_hash) — a cryptographic hash function. Like a fingerprint: any change to the event, no matter how small, produces a completely different hash. Detects corruption or tampering. **Ed25519** (signature) — a digital signature scheme. Like a wax seal on a letter: proves which node wrote it and that nobody altered it in transit. Each node signs with a secret key; others verify with its public key.
+
+Together: BLAKE3 gives **integrity** (nothing changed), Ed25519 gives **authenticity** (I know who wrote this). In a system with no central authority, this is how nodes trust each other's events.
 
 </div>
 
@@ -650,9 +652,9 @@ $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
 layout: section
 ---
 
-# Projections Without CRDTs
+# CRDTs vs Total Order
 
-The key insight
+Where does the complexity live?
 
 ---
 
@@ -682,7 +684,8 @@ Think of a shared Google Doc: multiple people type at the same time, and their c
 
 <div class="mt-4 text-lg text-center">
 
-These are powerful but <strong>hard to design</strong>. What if we didn't need them?
+CRDTs guarantee convergence by constraining <strong>every operation</strong>.<br/>
+But what if we could centralize those constraints?
 
 </div>
 
@@ -690,31 +693,35 @@ These are powerful but <strong>hard to design</strong>. What if we didn't need t
 
 ---
 
-# Why Projections Don't Need to Be CRDTs
+# The Honest Tradeoff
 
-<div class="grid grid-cols-2 gap-8">
+The complexity doesn't disappear — it *moves*
+
+<div class="grid grid-cols-2 gap-8 mt-2">
 <div>
 
-### CRDTs require (for unordered operations)
+### CRDTs: complexity in every data structure
 
 <v-clicks>
 
-- Commutativity
-- Associativity
-- Idempotency
-- Complex data structure design
+- Every operation must be commutative, associative, idempotent
+- Hard to design — try building a CRDT shopping cart
+- But once designed: **zero coordination needed**
+- Works with completely unordered operations
 
 </v-clicks>
 
 </div>
 <div>
 
-### With total ordering, projections require
+### Total order: complexity in the engine + domain
 
 <v-clicks>
 
-- **Determinism**: same input → same output
-- That's... basically it.
+- The engine provides the hard part: vector clocks, deterministic ordering, sync
+- The engine *itself* is CRDT-like — merge is commutative & idempotent, frontier is monotonic
+- Individual projections don't need CRDT properties
+- **But**: the developer must design domain logic that produces correct results when concurrent events replay in a fixed order
 
 </v-clicks>
 
@@ -723,12 +730,10 @@ These are powerful but <strong>hard to design</strong>. What if we didn't need t
 
 <v-click>
 
-<div class="mt-6 text-center text-xl">
+<div class="mt-4 concept-card text-center">
 
-Because the engine guarantees a <strong>deterministic total order</strong>,<br/>
-projections just need to be <strong>deterministic handlers of ordered events</strong>.
-
-$$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{state}(n_i) = \text{state}(n_j)$$
+CRDTs = complexity in every data structure, no infrastructure needed.<br/>
+Total order = complexity centralized in the engine, but **domain design for concurrent correctness is on you**.
 
 </div>
 
@@ -736,15 +741,48 @@ $$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{s
 
 ---
 
+# The Developer's Burden
+
+Concurrency doesn't go away — it becomes a **domain design problem**
+
+<v-click>
+
+<div class="concept-card mt-2">
+
+**Example**: Balance is $60. Node A withdraws $50, Node B withdraws $30 — concurrently. Neither knew about the other.
+
+- **With a CRDT**: you'd need a special counter type that handles concurrent decrements safely (e.g., bounded counter CRDT)
+- **With total order**: both events replay in a fixed order. The second `execute/2` sees $10 balance and must decide: reject? allow overdraft? emit a compensation event?
+
+</div>
+
+</v-click>
+
+<v-click>
+
+### This is NOT free
+
+<v-clicks>
+
+- The aggregate's `execute/2` must be **designed** for concurrent replay scenarios
+- The developer chooses the conflict strategy: *last-writer-wins*, *merge*, *reject*, *compensate*
+- Concurrent groups are visible in the DAG — the domain can inspect them
+- The tradeoff: you reason about concurrency in **business terms** (what should the bank do?) rather than **algebraic terms** (is this operation commutative?)
+
+</v-clicks>
+
+</v-click>
+
+---
+
 # Projections in Disco
 
-Just like Commanded: projections `handle` events and write to read models. They have **side effects**. The difference: when events arrive out of order or a concurrent branch is detected, the projection is **torn down and rebuilt** in the correct total order.
+Just like Commanded: projections `handle` events and write to read models — they have **side effects**. The requirement: given the same events in the same total order, produce the same read model. Determinism is the contract, but designing for concurrent correctness is the real work.
 
 ```elixir
 defmodule AccountBalanceProjector do
   use Disco.Projection, repo: BankApp.Repo
 
-  # handle/2, not apply/2 — projections have side effects
   project %MoneyWithdrawn{amount: a}, metadata, fn multi ->
     Ecto.Multi.update(multi, :balance,
       AccountBalance.changeset(metadata.aggregate_id, %{balance_delta: -a}))
@@ -756,9 +794,9 @@ end
 
 ### Rebuild guarantees
 
-- Same events + same total order → **identical read model** on every node
-- Projection tables are truncated and replayed from scratch when needed
-- Per-aggregate incremental rebuilds as an optimization (only replay affected aggregates)
+- When events arrive out of order or a concurrent branch merges, projections are **torn down and rebuilt** in the correct total order
+- Same events + same order → **identical read model** on every node
+- Per-aggregate incremental rebuilds as an optimization
 
 </v-click>
 
