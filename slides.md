@@ -227,7 +227,7 @@ Floor C is on the boat. The WiFi cut out an hour ago. They're playing whatever w
 
 <div class="mt-4 concept-card">
 
-Each floor keeps its own **setlist** — a numbered sequence of local events. Floor A's setlist: A:1, A:2, A:3... Floor B's: B:1, B:2... These are **immutable facts** — songs that were queued on *that* floor. Nobody can change them. But the moment floors stop talking, their setlists **diverge**. Each floor makes decisions based on **its own reality** — knowing only its own setlist and whatever it last heard from others.
+Each floor keeps its own **setlist** — a numbered sequence of local events. Floor A's setlist: A:1, A:2, A:3... Floor B's: B:1, B:2... These are **immutable facts** — songs that were queued on *that* floor. Nobody can change them. But the moment floors stop talking, their setlists **diverge**. Each floor makes decisions based on **its own reality** — knowing only its own setlist and whatever setlist entries it last received from others.
 
 </div>
 
@@ -353,7 +353,7 @@ A **frontier** is each floor's bookmark of how far into each origin's setlist it
 
 <div class="mt-3 text-center text-lg">
 
-The **common frontier** is where *every* floor's knowledge overlaps: "we ALL know about A:1 through A:2." For this to work, each floor must have heard from **every other floor** — that's what gossip achieves. Everything after the common frontier is up for reconciliation.
+The **common frontier** is where *every* floor's knowledge overlaps: "we ALL know about A:1 through A:2." For this to work, each floor must have **received setlist entries from every other floor** — that's what gossip achieves. Everything after the common frontier is up for reconciliation.
 
 </div>
 
@@ -400,7 +400,7 @@ layout: section
 
 - In a distributed club, **there is no master clock**. Each floor's clock drifts. The boat's clock is in a different timezone. NTP will betray you.
 - The *only* way Floor B can know what Floor A queued is by **receiving a message** from it.
-- If Floor B hasn't heard from Floor A, then from B's perspective, **Floor A's tracks don't exist yet**.
+- If Floor B hasn't received any of Floor A's setlist entries, then from B's perspective, **Floor A's events don't exist yet**.
 - What matters isn't *when* a track was queued — it's **what the floor had heard** when it made its choice.
 
 </v-clicks>
@@ -423,7 +423,7 @@ Two events are concurrent if neither could have influenced the other — no mess
 <v-clicks>
 
 - **Wall clock**: "This track was queued at 23:03:22" — but whose clock? The boat's is 47 minutes behind.
-- **Logical clock**: "This track was queued *after* I heard Floor A's track #3" — precise, unforgeable
+- **Logical clock**: "This track was queued *after* I received Floor A's setlist entry #3" — precise, unforgeable
 - A logical clock doesn't measure *time*. It measures **causal knowledge** — what a floor had heard.
 
 </v-clicks>
@@ -458,7 +458,7 @@ A **Directed Acyclic Graph** — sounds intimidating, but it's just a family tre
 
 <div class="mt-4 concept-card">
 
-Each **queued track is a dot**, and **arrows show what that floor had heard** when it queued. Tracks with **no arrow between them** were queued independently — neither floor knew about the other's choice. These are **concurrent**.
+Each **queued track is a dot**, and **arrows show which setlist entries that floor had received** when it queued its track. Tracks with **no arrow between them** were queued independently — neither floor knew about the other's choice. These are **concurrent**.
 
 The DAG makes the parallel realities visible. You can literally *see* where the timelines diverged and where they merge back.
 
@@ -497,7 +497,7 @@ graph LR
 
 # Vector Clocks — Intuition
 
-Each floor keeps a counter **per known floor**. Queue a track? Bump your counter. Hear from another floor? Take the **component-wise max** — absorb their knowledge.
+Each floor keeps a counter **per known floor**. Queue a track? Bump your counter. Receive entries from another floor? Take the **component-wise max** — absorb their knowledge.
 
 <div class="grid grid-cols-2 gap-6 mt-4">
 <div>
@@ -569,7 +569,7 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 <v-clicks>
 
 - Merge is **commutative**: doesn't matter who syncs first ($a + b = b + a$)
-- Merge is **idempotent**: hearing the same gossip twice changes nothing
+- Merge is **idempotent**: receiving the same setlist entry twice changes nothing
 
 </v-clicks>
 
@@ -824,7 +824,7 @@ end
 
 ### The Common Frontier — Formally
 
-A **frontier** is a bookmark per floor: "I've heard up to track 5 from Floor A, track 3 from Floor B." The **common frontier** is the minimum across all connected floors — the "everyone has at least heard this much" watermark:
+A **frontier** is a bookmark per floor: "I've received setlist entries up to A:5 from Floor A, and up to B:3 from Floor B." The **common frontier** is the minimum across all connected floors — the "everyone has at least received this much" watermark:
 
 $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
 
@@ -1009,10 +1009,10 @@ In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share
 
 <v-clicks>
 
-- Each floor periodically sidles up to another floor: "here's what I've heard so far" (its **frontier**)
-- The other floor checks: "you're missing some bangers, I'm missing some of yours"
-- They swap what the other is missing — both end up with a fuller picture
-- This spreads **like an epidemic**: one floor tells two, those two tell four, and soon *every floor* has heard everything — no announcer needed
+- Each floor periodically sidles up to another floor and shares its **frontier**: "I've received entries up to A:3 and B:2"
+- The other floor compares: "you're missing some of my setlist entries, I'm missing some of yours"
+- They swap the missing entries — both end up with a more complete picture of what was queued
+- This spreads **like an epidemic**: one floor tells two, those two tell four, and soon *every floor* has all the entries — no announcer needed
 
 </v-clicks>
 
@@ -1030,22 +1030,22 @@ In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share
 
 # The Sync Protocol
 
-Gossip in action: floors exchange frontiers, then send the tracks the other is missing
+Gossip in action: floors exchange **frontiers** (how far into each setlist they've received), then send the **setlist entries** the other is missing
 
 ```mermaid {scale: 0.75}
 sequenceDiagram
     participant A as Floor A 🟦
     participant B as Floor B 🟧
 
-    Note over A,B: 1. Gossip — exchange bookmarks
-    A->>B: "I've heard A:3 tracks"
-    B->>A: "I've heard B:2 tracks"
-    Note over A,B: 2. Compare — each is missing the other's picks
-    A->>B: Here's [Stayin' Alive, Night Fever, September]
-    B->>A: Here's [Macarena, Funkytown]
-    Note over A: 3. Validate, advance frontier
-    Note over B: 3. Validate, advance frontier
-    Note over A,B: ✓ Both now at [A:3, B:2] — same playlist!
+    Note over A,B: 1. Exchange frontiers (what entries each has received)
+    A->>B: Frontier [A:3, B:0]
+    B->>A: Frontier [A:0, B:2]
+    Note over A,B: 2. Compare — each is missing the other's setlist entries
+    A->>B: Entries [A:1, A:2, A:3]
+    B->>A: Entries [B:1, B:2]
+    Note over A: 3. Validate entries, advance frontier
+    Note over B: 3. Validate entries, advance frontier
+    Note over A,B: ✓ Both now have [A:3, B:2] — can rebuild identical aggregate state
 ```
 
 ---
@@ -1085,7 +1085,7 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 1. All floors replay events in the **same total order**
 2. Aggregates are **deterministic** (same events → same playlist)
 3. Projections are **deterministic** (same events → same "Now Playing")
-4. Gossip ensures all floors **eventually hear all tracks**
+4. Gossip ensures all floors **eventually receive all entries**
 
 </v-clicks>
 
@@ -1096,7 +1096,7 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 <v-clicks>
 
-- **Idempotent merge**: hearing the same track twice changes nothing
+- **Idempotent merge**: receiving the same entry twice changes nothing
 - **Commutative merge**: doesn't matter who syncs first
 - **Monotonic frontier**: knowledge only grows — you can't un-learn that September was queued
 - **Write-gating**: floors must be caught up before they can queue
@@ -1110,7 +1110,7 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 <div class="mt-4 text-center concept-card">
 
-**Eventual Consistency**: Given that all floors eventually hear all tracks, and all apply the same total ordering, every floor converges to the same playlist. Mathematically proven — not a hope, a guarantee. Even the boat.
+**Eventual Consistency**: Given that all floors eventually receive all setlist entries, and all apply the same deterministic total ordering, every floor rebuilds the same aggregate state. Mathematically proven — not a hope, a guarantee. Even the boat.
 
 </div>
 
