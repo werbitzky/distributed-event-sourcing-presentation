@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "slidev",
     "build": "slidev build",
-    "export": "slidev export"
+    "export": "slidev export --dark --executable-path $PLAYWRIGHT_CHROMIUM_PATH --wait 3000 --wait-until networkidle --timeout 60000"
   },
   "dependencies": {
     "@slidev/cli": "^52.0.0",

@@ -26,11 +26,17 @@
             nil
             nixd
             playwright-driver.browsers
+            inter
+            fira-code
           ];
 
           shellHook = ''
             export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
             export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+            export PLAYWRIGHT_CHROMIUM_PATH="${pkgs.playwright-driver.browsers}/chromium-1208/chrome-linux64/chrome"
+            export FONTCONFIG_FILE=${pkgs.makeFontsConf {
+              fontDirectories = [ pkgs.inter pkgs.fira-code ];
+            }}
 
             if [ ! -d node_modules ]; then
               echo "Installing npm dependencies..."
