@@ -29,6 +29,31 @@ fonts:
 </div>
 
 ---
+
+# Before We Begin
+
+This talk is the result of a year-long rabbit hole.
+
+<v-clicks>
+
+- It started with a simple question: **what if Commanded didn't need a single server?**
+- That led to reading about vector clocks. Which led to CRDTs. Which led to causal ordering. Which led to a whiteboard covered in arrows and a significant coffee budget.
+- What came out is a **thought experiment** — not a production framework. The math checks out, the concepts are sound, but nobody has shipped this to real users yet.
+- Think of it as a **napkin sketch** that got wildly out of hand. The kind of thing you draw at a conference afterparty and then spend a year trying to formalize.
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card text-center">
+
+Could this actually work in production? Probably — especially for local-first apps. But that's a hypothesis, not a proof. Today we're here for the ideas, the intuitions, and the disco. 🪩
+
+</div>
+
+</v-click>
+
+---
 layout: section
 ---
 
