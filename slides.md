@@ -160,7 +160,8 @@ Single node, sequential processing
 <v-click>
 
 <div class="mt-4 text-xl text-center">
-This works great... <strong>with one server.</strong>
+This works great... <strong>with one server.</strong> 🎉<br/>
+<span class="text-sm opacity-60">(Spoiler: we're about to ruin everything by adding more servers.)</span>
 </div>
 
 </v-click>
@@ -212,7 +213,7 @@ What changes when there's no single server?
 
 # What Is a DAG?
 
-A **Directed Acyclic Graph** — sounds fancy, but it's just a family tree
+A **Directed Acyclic Graph** — sounds like a PhD thesis, but it's just a family tree &#x1F333;
 
 <v-clicks>
 
@@ -275,7 +276,7 @@ The only thing that matters is what you've *seen*
 
 <v-clicks>
 
-- In a distributed system, **there is no global clock**. Physical time is unreliable — clocks drift, networks have latency.
+- In a distributed system, **there is no global clock**. Physical time is unreliable — clocks drift, networks have latency, and NTP is not your friend. &#x23F0;&#xFE0F;
 - The *only* way a node can learn about another node is by **receiving a message** from it.
 - If Node B has never heard from Node A, then from B's perspective, **A's events haven't happened yet**.
 - What matters isn't *when* something happened on a wall clock — it's **what the node had seen** when it made its decision.
@@ -423,7 +424,7 @@ Everybody agrees, every time
 
 # From Partial to Total Order
 
-A **partial order** leaves some events side-by-side (concurrent). But to replay events, we need a **total order** — a single queue where *every* event has a definite position, like a playlist.
+A **partial order** leaves some events side-by-side (concurrent). But to **replay** events — feeding them one by one through `apply/2` to rebuild state — we need a **total order**: a single queue where *every* event has a definite position, like a playlist.
 
 <v-click>
 
@@ -527,7 +528,13 @@ layout: section
 
 # What Is Disco?
 
-An **imagined redesign** of Commanded for the distributed world
+An **imaginary redesign** of Commanded for the distributed world
+
+<div class="text-sm opacity-60 mt-1">
+
+(Disco doesn't exist as a library — this is a thought experiment. The concepts are real, the Elixir API is made up.) 🕺
+
+</div>
 
 <v-clicks>
 
@@ -542,7 +549,7 @@ An **imagined redesign** of Commanded for the distributed world
 
 <div class="mt-6 concept-card">
 
-**Why "Disco"?** Short for **dis**tributed **co**nsensus. But also — imagine a dance floor with no DJ. Each dancer moves to their own rhythm. But the music propagates. Eventually, everyone hears the same tracks in the same order, and the whole floor is in sync. No choreographer required.
+**Why "Disco"?** Short for **dis**tributed **co**nsensus. But also — imagine a dance floor with no DJ. Each dancer moves to their own rhythm. But the music propagates. Eventually, everyone hears the same tracks in the same order, and the whole floor is in sync. No choreographer required. 🪩
 
 </div>
 
@@ -634,7 +641,9 @@ end
 
 ### Common Frontier
 
-The **component-wise minimum** across all connected peers — the "everyone has at least seen *this much*" watermark:
+A **frontier** is a summary of how far a node has progressed — which events it has seen from each origin. Think of it as a bookmark per author: "I've read up to chapter 5 from Node A, chapter 3 from Node B."
+
+The **common frontier** is the component-wise minimum across all connected peers — the "everyone has *at least* read this far" watermark:
 
 $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
 
@@ -731,7 +740,7 @@ Total order = complexity centralized in the engine, but **domain design for conc
 
 # The Developer's Burden
 
-Concurrency doesn't go away — it becomes a **domain design problem**
+Concurrency doesn't go away — it becomes a **domain design problem** &#x1F3CB;&#xFE0F;
 
 <v-click>
 
@@ -739,8 +748,8 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 
 **Example**: Balance is $60. Node A withdraws $50, Node B withdraws $30 — concurrently. Neither knew about the other.
 
-- **With a CRDT**: you'd need a special counter type that handles concurrent decrements safely (e.g., bounded counter CRDT)
-- **With total order**: both events replay in a fixed order. The second `execute/2` sees $10 balance and must decide: reject? allow overdraft? emit a compensation event?
+- **With a CRDT**: you'd need a specially designed counter that handles concurrent decrements safely — constraining the data structure itself
+- **With total order**: both events are replayed in a fixed order. The second `execute/2` sees $10 balance and must decide: reject? allow overdraft? emit a corrective event that reverses the damage?
 
 </div>
 
@@ -822,14 +831,14 @@ How nodes find each other and agree
 
 # What Is Gossip?
 
-In distributed systems, **gossip** is how nodes share what they know — the same way rumors spread at a party
+In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share what they know — the same way a rumor spreads at a party
 
 <v-clicks>
 
-- Each node periodically tells a peer: "here's what I've seen so far" (its **frontier**)
+- Each node periodically picks a peer and says: "here's how far I've read" (its **frontier** — a bookmark per origin)
 - The peer compares: "you're missing some of mine, I'm missing some of yours"
 - They exchange what the other is missing — then both know more
-- Over time, every node eventually hears everything — **epidemic dissemination**
+- This spreads **like an epidemic**: one node tells two, those two tell four, and soon *everyone* has heard everything — no central broadcaster needed
 
 </v-clicks>
 
@@ -837,7 +846,7 @@ In distributed systems, **gossip** is how nodes share what they know — the sam
 
 <div class="mt-4 concept-card">
 
-**Why gossip?** No central broker needed. No leader election. Nodes can join and leave freely. If a node goes offline and comes back, it just gossips with whoever is around and catches up. It's inherently resilient — the same rumor will reach you through multiple paths.
+**Why gossip?** No central broker. No leader election. Nodes can join and leave freely. If a node goes offline and comes back, it just gossips with whoever is around and catches up. Like showing up late to a party — someone will fill you in. &#x1F37B;
 
 </div>
 
@@ -869,23 +878,22 @@ sequenceDiagram
 
 # Causal Frontier
 
-Tracking what we *contiguously* have from each origin
+The frontier tracks what we have from each origin — but only the **contiguous** part (no gaps). Think of reading a book series: you've read volumes 1 through 5, so your frontier is 5. If you have volume 7 but not 6, you can't move forward yet.
 
 ```elixir
 %CausalFrontier{
-  contiguous: %{"node-A" => 5, "node-B" => 3},  # have ALL events 1..N
-  above: %{"node-B" => [5, 7]}                   # out-of-order, buffered
+  contiguous: %{"node-A" => 5, "node-B" => 3},  # have ALL events 1..5 from A, 1..3 from B
+  above: %{"node-B" => [5, 7]}                   # have 5 and 7, but missing 4 and 6
 }
 ```
 
-### Why contiguous?
+### Why does the gap matter?
 
 <v-clicks>
 
-- Only events with **all prior events** present are safe to apply
-- Gaps mean missing causal context
-- As gaps fill, the frontier **collapses forward** automatically
-- When `above` receives event 4 → frontier jumps to 5 (absorbing buffered 5), then 7 needs 6
+- Only events with **all prior events** present are safe to apply — you might miss context
+- As missing events arrive, the frontier **collapses forward** automatically
+- When event 4 from B arrives → frontier jumps to 5 (absorbing the buffered 5), then waits for 6
 
 </v-clicks>
 
@@ -983,7 +991,7 @@ layout: section
 layout: center
 ---
 
-# Commanded, but for the distributed world.
+# Commanded, but for the distributed world. 🪩
 
 <div class="mt-8 text-lg opacity-70 text-center">
 
@@ -993,7 +1001,14 @@ No DJ required — just Disco.
 
 </div>
 
-<div class="mt-12 text-sm opacity-50 text-center">
+<div class="mt-8 text-sm opacity-50 text-center">
+
+(Remember: Disco is imaginary. The math and concepts are real.<br/>
+If someone actually builds this for Elixir, please call it Disco.)
+
+</div>
+
+<div class="mt-6 text-sm opacity-50 text-center">
 
 Thank you!
 
