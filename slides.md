@@ -543,9 +543,9 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 
 ---
 
-# The Playlist Problem
+# The Ordering Problem
 
-Concurrent tracks are side-by-side — no inherent order between them. But to **replay** the playlist — feeding tracks through `apply/2` to rebuild the queue — we need a **total order**: one playlist where every track has a definite position.
+Concurrent tracks are side-by-side — no inherent order between them. But to **replay** events — feeding them through `apply/2` to rebuild aggregate state — we need a **total order**: a canonical sequence where every event has a definite position.
 
 <v-click>
 
@@ -567,7 +567,7 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 
 <v-click>
 
-Every floor computes this independently and gets **the same result**. No arguments. No votes. Pure math.
+Every floor computes this independently and gets **the same canonical order**. No arguments. No votes. Pure math.
 
 </v-click>
 
@@ -585,7 +585,7 @@ graph LR
         B2 -.-> A4["Le Freak Σ=7"]:::nodeA
     end
 
-    subgraph total["The Universal Playlist 🪩"]
+    subgraph total["Canonical Order 🪩"]
         T1["1. Stayin' Alive"]:::nodeA
         T2["2. Night Fever"]:::nodeA
         T3["3. September"]:::nodeA
@@ -603,7 +603,7 @@ graph LR
 
 <div class="text-center mt-2">
 
-September and Macarena both have Σ=3 → tiebreak by floor UUID → A < B → **September goes first**. Gary loses. Every floor agrees. The crowd rejoices. 🎶
+September and Macarena both have Σ=3 → tiebreak by floor UUID → A < B → **September is canonically first**. This is the order every floor uses to rebuild state. What each floor's speakers actually played may have been different — but the *agreed-upon history* is the same everywhere. 🎶
 
 </div>
 
@@ -611,27 +611,64 @@ September and Macarena both have Σ=3 → tiebreak by floor UUID → A < B → *
 
 ---
 
-# Concurrent Groups & The Common Frontier
+# Two Playlists: What Was Played vs. What Happened
 
-The common frontier — tracks 1-2, the ones **every floor knows about** — is the bedrock. Everything above it gets replayed in total order.
+This is the crucial distinction. Don't conflate them:
+
+<div class="grid grid-cols-2 gap-6 mt-4">
+<div class="border border-cyan/30 rounded-lg p-4 bg-cyan/5">
+
+### What each floor *actually played* 🔊
+
+Local, physical, different per floor, **can't be undone**
+
+- Floor A's speakers played: Stayin' Alive → Night Fever → September → Le Freak
+- Floor B's speakers played: Stayin' Alive → Night Fever → Macarena → Macarena (Remix)
+- These experiences happened. The crowds danced. You can't rewind a dance floor.
+
+</div>
+<div class="border border-purple/30 rounded-lg p-4 bg-purple/5">
+
+### The canonical order 📋
+
+Logical, deterministic, **identical on every floor**
+
+- The total order of all events, computed independently by each floor
+- Used to rebuild the aggregate state and the "Now Playing" projection
+- After sync: 1. Stayin' Alive 2. Night Fever 3. September 4. Macarena 5. Funkytown 6. Le Freak
+
+</div>
+</div>
 
 <v-click>
 
-<div class="mt-2 concept-card">
+<div class="mt-4 concept-card text-center">
 
-**What happens to Gary's Macarena?** It doesn't disappear — it's still in the universal playlist! But it gets slot 4, after September. Floor A's crowd never heard it locally, but now it appears in their rebuilt queue. Floor B's crowd heard it at position 3, but the *canonical position* after reconciliation is 4 — local playback happened at a different moment, but the agreed-upon history is the same everywhere.
-
-Crucially: the **common frontier** (tracks 1-2) is **never rearranged**. Every floor already knows about those. The reconciliation only touches what came *after* the point where timelines diverged.
+The canonical order is what the **aggregate state** is rebuilt from. What each floor's speakers actually played is history — local, real, and different. Going forward, all floors use the canonical order to decide what comes next.
 
 </div>
 
 </v-click>
 
+---
+
+# So What Happens to Gary's Macarena?
+
+After sync, the aggregate replays all events in canonical total order. Now comes the **domain decision**:
+
+<v-clicks>
+
+- Floor A never played Macarena locally. It just appeared in the canonical order at position 4. **Does Floor A now play it?** That's up to the domain.
+- Floor B already played Macarena locally at a different position. The canonical order puts it at 4. **Does Floor B replay it?** Again: domain decision.
+- Maybe the rule is: "play anything you haven't locally heard yet." Or: "skip tracks that conflict with what was already played." Or: "always follow the canonical order going forward, ignore the past divergence."
+
+</v-clicks>
+
 <v-click>
 
-<div class="mt-3 text-center text-lg">
+<div class="mt-4 concept-card">
 
-The past is settled. The future is negotiable. The frontier is the boundary between them.
+The engine gives you the canonical order and tells you which events were concurrent. **What you do with that information is your domain logic.** The common frontier (events every floor knows about) is never rearranged — reconciliation only touches what came after the divergence point.
 
 </div>
 
@@ -867,7 +904,7 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 - The aggregate's `execute/2` must be **designed** for concurrent replay scenarios
 - The developer picks the strategy: *keep both*, *skip duplicates*, *reject conflicts*
 - Concurrent groups are visible in the DAG — inspect them to make domain decisions
-- The tradeoff: concurrency in **playlist terms** (play both songs?) not **algebraic terms** (is this commutative?)
+- The tradeoff: concurrency in **domain terms** (queue both? skip the duplicate? compensate?) not **algebraic terms** (is this commutative?)
 
 </v-clicks>
 
