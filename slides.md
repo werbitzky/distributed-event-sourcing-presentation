@@ -7,7 +7,7 @@ info: |
 highlighter: shiki
 drawings:
   persist: false
-transition: slide-left
+transition: fade
 mdc: true
 css: unocss
 fonts:
@@ -836,21 +836,49 @@ How nodes find each other and agree
 
 ---
 
+# What Is Gossip?
+
+In distributed systems, **gossip** is how nodes share what they know — the same way rumors spread at a party
+
+<v-clicks>
+
+- Each node periodically tells a peer: "here's what I've seen so far" (its **frontier**)
+- The peer compares: "you're missing some of mine, I'm missing some of yours"
+- They exchange what the other is missing — then both know more
+- Over time, every node eventually hears everything — **epidemic dissemination**
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card">
+
+**Why gossip?** No central broker needed. No leader election. Nodes can join and leave freely. If a node goes offline and comes back, it just gossips with whoever is around and catches up. It's inherently resilient — the same rumor will reach you through multiple paths.
+
+</div>
+
+</v-click>
+
+---
+
 # The Sync Protocol
+
+Gossip in action: nodes exchange **frontiers**, then send the events the other is missing
 
 ```mermaid {scale: 0.75}
 sequenceDiagram
     participant A as Node A
     participant B as Node B
 
-    A->>B: State {frontier: {A:3}}
-    B->>A: State {frontier: {B:2}}
-    Note over A,B: Compare frontiers — each is missing the other's events
+    Note over A,B: 1. Gossip — exchange frontiers
+    A->>B: State [frontier: A:3]
+    B->>A: State [frontier: B:2]
+    Note over A,B: 2. Compare — each is missing the other's events
     A->>B: EventBatch [A₁, A₂, A₃]
     B->>A: EventBatch [B₁, B₂]
-    Note over A: Validate, check causal deps, advance frontier
-    Note over B: Validate, check causal deps, advance frontier
-    Note over A,B: ✓ Both now have frontier {A:3, B:2} — Converged!
+    Note over A: 3. Validate each event, advance frontier
+    Note over B: 3. Validate each event, advance frontier
+    Note over A,B: ✓ Both now have frontier [A:3, B:2] — Converged!
 ```
 
 ---
