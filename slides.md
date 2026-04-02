@@ -167,7 +167,7 @@ Floor C is on the boat. The WiFi cut out an hour ago. They're playing whatever w
 
 <div class="mt-4 concept-card">
 
-Each floor has its own **timeline** — its own sequence of events. These timelines **diverge** the moment floors stop talking. Each floor makes decisions based on **its own version of reality**. And reality, it turns out, is a matter of perspective.
+Each floor keeps its own **setlist** — a numbered sequence of local events. Floor A's setlist: A:1, A:2, A:3... Floor B's: B:1, B:2... These are **immutable facts** — songs that were queued on *that* floor. Nobody can change them. But the moment floors stop talking, their setlists **diverge**. Each floor makes decisions based on **its own reality** — knowing only its own setlist and whatever it last heard from others.
 
 </div>
 
@@ -177,54 +177,53 @@ Each floor has its own **timeline** — its own sequence of events. These timeli
 
 # What Each Floor Sees
 
-<div class="grid grid-cols-3 gap-4 mt-4">
+Each floor has its own setlist — its own numbered sequence of immutable local facts:
+
+<div class="grid grid-cols-3 gap-4 mt-2">
 <div class="border border-cyan/30 rounded-lg p-4 bg-cyan/5">
 
-### Floor A 🟦
+### Floor A's setlist 🟦
 
 *Mood: sophisticated*
 
-1. Stayin' Alive
-2. Night Fever
-3. September
-4. Le Freak
+- **A:1** Stayin' Alive
+- **A:2** Night Fever
+- **A:3** September
+- **A:4** Le Freak
 
-The crowd is deep in a groove. Someone orders a martini.
+Someone orders a martini.
 
 </div>
 <div class="border border-orange/30 rounded-lg p-4 bg-orange/5">
 
-### Floor B 🟧
+### Floor B's setlist 🟧
 
 *Mood: chaos*
 
-1. Stayin' Alive
-2. Night Fever
-3. Macarena
-4. Macarena (Remix)
+- **B:1** Macarena
+- **B:2** Macarena (Remix)
 
 Gary is unstoppable. Two people have left.
 
 </div>
 <div class="border border-purple/30 rounded-lg p-4 bg-purple/5">
 
-### Floor C 🟣
+### Floor C's setlist 🟣
 
 *Mood: confused*
 
-1. Stayin' Alive
-2. Night Fever
+*(empty — no local events)*
 
-WiFi died after track 2. The boat is adrift in more ways than one.
+WiFi died before C could queue anything. The boat is adrift.
 
 </div>
 </div>
 
 <v-click>
 
-<div class="mt-4 text-center text-lg">
+<div class="mt-3 text-center text-lg">
 
-Three floors. Three realities. Tracks 1-2 are the same everywhere — that's the <strong>shared past</strong>. Everything after? Diverged.
+Each floor also knows about some **shared tracks** that were gossiped before the disconnect: A:1 (Stayin' Alive) and A:2 (Night Fever). That's the common knowledge. Everything else? Only known locally — until they reconnect.
 
 </div>
 
@@ -248,9 +247,9 @@ The WiFi comes back. All three floors reconnect. Their playlists are... differen
 
 <div class="mt-2 text-xl text-center">
 
-Floor A thinks track 3 is <span class="text-cyan font-bold">September</span>.<br/>
-Floor B thinks track 3 is <span class="text-orange font-bold">Macarena</span>.<br/>
-Floor C has no opinion on track 3. It's been playing <span class="text-purple font-bold">Night Fever on repeat</span>.
+Floor A has local events A:1 through A:4. Floor B has B:1 and B:2.<br/>
+Floor C has nothing — it was on a boat.<br/>
+Each floor only knows about **its own setlist** and the last gossip it received.
 
 </div>
 
@@ -260,7 +259,7 @@ Floor C has no opinion on track 3. It's been playing <span class="text-purple fo
 
 <div class="mt-6 text-lg text-center opacity-80">
 
-All three timelines are internally valid. Every floor acted correctly with the information it had. But track 3 can't be three songs at once. <strong>This is the conflict.</strong>
+Now they reconnect and discover each other's setlists. A:3 (September) and B:1 (Macarena) were queued **concurrently** — neither floor knew about the other. When they merge these into one universal playlist... **who goes first?** This is the conflict.
 
 </div>
 
@@ -270,13 +269,13 @@ All three timelines are internally valid. Every floor acted correctly with the i
 
 # But Wait — You Can't Un-Queue a Song 🕺
 
-Here's the thing that makes this hard. It's not just about which track *should* be #3.
+Here's the thing that makes this hard. Each floor's setlist is a sequence of **immutable facts** — local events that happened on that floor, numbered contiguously: A:1, A:2, A:3...
 
 <v-clicks>
 
-- Floor A has already **processed** September — the crowd heard it, the state changed. That's local and real.
-- Floor B has already **processed** Macarena — Gary's crowd heard *that*. Also local and real.
-- But the deeper issue: each floor **knows** these tracks were queued. That knowledge is **settled**. You can't un-know a fact.
+- Floor A's setlist (A:1 through A:4) is **settled**. Those events happened. You can't remove A:3 (September) from Floor A's history.
+- Floor B's setlist (B:1, B:2) is equally settled. Gary's Macarena is an immutable fact.
+- Each floor's setlist is like a **separate append-only log per origin** — the engine groups events by which floor created them, in their original contiguous sequence.
 
 </v-clicks>
 
@@ -284,7 +283,7 @@ Here's the thing that makes this hard. It's not just about which track *should* 
 
 <div class="mt-4 concept-card">
 
-A **frontier** is each floor's bookmark of what it **knows has been queued** — per origin. "I've seen tracks 1-5 from Floor A, tracks 1-3 from Floor B." The frontier only moves **forward**. It never goes back. This is **monotonic** — like a ratchet, or knowledge itself. You can't un-learn that September was queued.
+A **frontier** is each floor's bookmark of how far into each origin's setlist it has seen: "I know about A:1 through A:4, and B:1 through B:2." It tracks knowledge **per origin**, and it only moves **forward** — this is **monotonic**. You can't un-learn that September was queued. You can only learn *more*.
 
 </div>
 
@@ -294,7 +293,7 @@ A **frontier** is each floor's bookmark of what it **knows has been queued** —
 
 <div class="mt-3 text-center text-lg">
 
-The **common frontier** is the knowledge that *every* floor shares: "we all know about tracks 1-2 from each origin." For a floor to know this, it must have heard from **every other floor** — that's what gossip achieves. Everything after the common frontier is up for reconciliation.
+The **common frontier** is where *every* floor's knowledge overlaps: "we ALL know about A:1 through A:2." For this to work, each floor must have heard from **every other floor** — that's what gossip achieves. Everything after the common frontier is up for reconciliation.
 
 </div>
 
