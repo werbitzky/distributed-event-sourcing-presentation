@@ -72,10 +72,10 @@ The pattern we know and love
 
 <v-clicks>
 
-- **Aggregate** — a domain entity that enforces business rules
+- **Aggregate** — domain entity that enforces business rules via `execute/2` (decide) and `apply/2` (mutate state)
 - **Command** — an intent to change state ("withdraw $50")
 - **Event** — an immutable fact that something happened ("money was withdrawn")
-- **Projection** — a read model built by replaying events (your account balance view)
+- **Projection** — a read model built by *handling* events (writes to a database — has side effects!)
 
 </v-clicks>
 
@@ -85,8 +85,9 @@ The pattern we know and love
 defmodule BankAccount do
   defstruct [:balance]
 
+  # Aggregate: execute decides, apply mutates
   def execute(%BankAccount{balance: b}, %Withdraw{amount: a}) when b >= a do
-    {:ok, [%MoneyWithdrawn{amount: a}]}
+    %MoneyWithdrawn{amount: a}
   end
 
   def apply(%BankAccount{} = state, %MoneyWithdrawn{amount: a}) do
@@ -94,6 +95,37 @@ defmodule BankAccount do
   end
 end
 ```
+
+</v-click>
+
+---
+
+# Projections in Commanded
+
+Projections are **not pure functions** — they write to read models and have side effects
+
+```elixir
+defmodule AccountBalanceProjector do
+  use Commanded.Projections.Ecto,
+    application: BankApp,
+    repo: BankApp.Repo,
+    name: "account_balance"
+
+  # Projections use handle/2, not apply/2
+  project %MoneyWithdrawn{amount: a}, metadata, fn multi ->
+    Ecto.Multi.update(multi, :balance,
+      AccountBalance.changeset(metadata.aggregate_id, %{balance_delta: -a}))
+  end
+end
+```
+
+<v-click>
+
+<div class="mt-4 concept-card">
+
+**Key difference from aggregates**: projections can't just be "replayed" — they need to be **torn down** (tables truncated) and **rebuilt from scratch** by replaying all events. Snapshots can help performance, but the rebuild is the source of truth.
+
+</div>
 
 </v-click>
 
@@ -206,7 +238,28 @@ Events with **no arrow between them**? They were created independently — neith
 
 # Events Form a DAG
 
-<DagDiagram />
+```mermaid {scale: 0.85}
+graph LR
+    A1["A₁ {A:1}"]:::nodeA --> A2["A₂ {A:2}"]:::nodeA
+    A2 --> A3["A₃ {A:3,B:2}"]:::nodeA
+    B1["B₁ {B:1}"]:::nodeB --> B2["B₂ {A:2,B:2}"]:::nodeB
+    A2 -.->|synced| B2
+    B2 -.->|synced| A3
+
+    classDef nodeA fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
+    classDef nodeB fill:#ea580c,stroke:#f97316,stroke-width:2px,color:#fff
+```
+
+<v-click>
+
+<div class="mt-2 text-center">
+
+**A₂** and **B₁** are <span class="text-pink font-bold">concurrent</span> — neither knew about the other when created.
+Dashed lines show where nodes **synced** and became aware of each other's events.
+
+</div>
+
+</v-click>
 
 ---
 layout: section
@@ -280,9 +333,43 @@ A logical clock that tracks *every* node's knowledge
 
 # Vector Clocks — Intuition
 
-Each node maintains a counter *per known node*
+Each node keeps a counter **per known node**. When you create an event, you bump your own counter. When you receive events, you take the **component-wise max** — absorbing their knowledge.
 
-<VectorClockViz />
+<div class="grid grid-cols-2 gap-6 mt-4">
+<div>
+
+### Node A's view
+
+| Action | Clock |
+|---|---|
+| Create A₁ | <span class="text-cyan">{A:1, B:0}</span> |
+| Create A₂ | <span class="text-cyan">{A:2, B:0}</span> |
+| Sync ← B | <span class="text-purple">{A:2, B:2}</span> |
+
+</div>
+<div>
+
+### Node B's view
+
+| Action | Clock |
+|---|---|
+| Create B₁ | <span class="text-orange">{A:0, B:1}</span> |
+| Sync ← A | <span class="text-purple">{A:2, B:1}</span> |
+| Create B₂ | <span class="text-orange">{A:2, B:2}</span> |
+
+</div>
+</div>
+
+<v-click>
+
+<div class="mt-4 concept-card text-center">
+
+**merge(a, b)** = component-wise max → {A: max(2,2), B: max(0,2)} = {A:2, B:2}<br/>
+Both nodes end up with the same causal knowledge!
+
+</div>
+
+</v-click>
 
 ---
 
@@ -318,9 +405,8 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 
 <v-clicks>
 
-- **Merge** = component-wise max: $\text{merge}(a, b)[k] = \max(a[k], b[k])$
 - Merge is **commutative**: order of merging doesn't matter ($a + b = b + a$)
-- Merge is **idempotent**: merging the same thing twice changes nothing (like pressing an elevator button twice)
+- Merge is **idempotent**: merging the same thing twice changes nothing (like pressing an elevator button)
 
 </v-clicks>
 
@@ -341,7 +427,7 @@ Everybody agrees, every time
 
 # From Partial to Total Order
 
-A **partial order** leaves some events side-by-side (concurrent). But to replay events, we need a **total order** — a single queue where every event has a definite position.
+A **partial order** leaves some events side-by-side (concurrent). But to replay events, we need a **total order** — a single queue where *every* event has a definite position, like a playlist.
 
 <v-click>
 
@@ -363,7 +449,7 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 
 <v-click>
 
-This gives us **totality** (every pair is ordered), **antisymmetry** and **transitivity** — a mathematically proven strict total order.
+This gives us a mathematically proven strict total order: **every pair is ordered**, and **every node computes the same order** independently.
 
 </v-click>
 
@@ -371,7 +457,39 @@ This gives us **totality** (every pair is ordered), **antisymmetry** and **trans
 
 # DAG → Deterministic Linear Order
 
-<TotalOrder />
+```mermaid {scale: 0.75}
+graph LR
+    subgraph dag["DAG (partial order)"]
+        A1["A₁ Σ=1"]:::nodeA --> A2["A₂ Σ=2"]:::nodeA
+        B1["B₁ Σ=1"]:::nodeB --> B2["B₂ Σ=4"]:::nodeB
+        A2 -.-> B2
+        A2 --> A3["A₃ Σ=5"]:::nodeA
+        B2 -.-> A3
+    end
+
+    subgraph total["Total order"]
+        T1["1. A₁"]:::nodeA
+        T2["2. B₁"]:::nodeB
+        T3["3. A₂"]:::nodeA
+        T4["4. B₂"]:::nodeB
+        T5["5. A₃"]:::nodeA
+        T1 --> T2 --> T3 --> T4 --> T5
+    end
+
+    classDef nodeA fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
+    classDef nodeB fill:#ea580c,stroke:#f97316,stroke-width:2px,color:#fff
+```
+
+<v-click>
+
+<div class="text-center mt-2">
+
+A₁ and B₁ both have Σ=1 → tiebreak by origin UUID → A < B → A₁ comes first.<br/>
+**Every node computes this exact same order. No coordination needed.**
+
+</div>
+
+</v-click>
 
 ---
 
@@ -448,10 +566,12 @@ defmodule BankAccount do
 
   defstruct [:balance]
 
+  # execute/2 decides what events to emit — same as Commanded
   def execute(%BankAccount{balance: b}, %Withdraw{amount: a}) when b >= a do
-    {:ok, [%MoneyWithdrawn{amount: a}]}
+    %MoneyWithdrawn{amount: a}
   end
 
+  # apply/2 mutates state — must not fail, same as Commanded
   def apply(%BankAccount{} = state, %MoneyWithdrawn{amount: a}) do
     %{state | balance: state.balance - a}
   end
@@ -505,7 +625,6 @@ The **vector clock** tells every node *exactly* what this event knew about when 
 A node can only write if it's caught up
 
 ```elixir
-# Only executes if caught up to the common frontier
 case Disco.execute(node, %Withdraw{amount: 50}, aggregate_id: account_id) do
   {:ok, events} ->
     # Events stamped with current vector clock
@@ -543,7 +662,7 @@ The key insight
 
 <v-click>
 
-Think of a shared Google Doc: multiple people type at the same time, and their changes merge automatically. That's the idea. CRDTs achieve this by requiring that every operation satisfies strict mathematical properties:
+Think of a shared Google Doc: multiple people type at the same time, and their changes merge automatically. CRDTs achieve this by requiring strict mathematical properties on every operation:
 
 </v-click>
 
@@ -607,7 +726,7 @@ These are powerful but <strong>hard to design</strong>. What if we didn't need t
 <div class="mt-6 text-center text-xl">
 
 Because the engine guarantees a <strong>deterministic total order</strong>,<br/>
-projections just need to be <strong>pure functions of ordered events</strong>.
+projections just need to be <strong>deterministic handlers of ordered events</strong>.
 
 $$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{state}(n_i) = \text{state}(n_j)$$
 
@@ -617,33 +736,29 @@ $$\forall\, n_i, n_j:\; \text{events}(n_i) = \text{events}(n_j) \implies \text{s
 
 ---
 
-# A Simple Projection
+# Projections in Disco
+
+Just like Commanded: projections `handle` events and write to read models. They have **side effects**. The difference: when events arrive out of order or a concurrent branch is detected, the projection is **torn down and rebuilt** in the correct total order.
 
 ```elixir
-defmodule AccountBalance do
-  use Disco.Projection
+defmodule AccountBalanceProjector do
+  use Disco.Projection, repo: BankApp.Repo
 
-  # Not a CRDT — just a deterministic function!
-  def apply(state, %MoneyWithdrawn{amount: a}) do
-    %{state | balance: state.balance - a}
-  end
-
-  def apply(state, %MoneyDeposited{amount: a}) do
-    %{state | balance: state.balance + a}
+  # handle/2, not apply/2 — projections have side effects
+  project %MoneyWithdrawn{amount: a}, metadata, fn multi ->
+    Ecto.Multi.update(multi, :balance,
+      AccountBalance.changeset(metadata.aggregate_id, %{balance_delta: -a}))
   end
 end
 ```
 
 <v-click>
 
-### What makes this work
+### Rebuild guarantees
 
-| Guarantee | Provided by |
-|---|---|
-| Events arrive in **total order** | Deterministic ordering engine |
-| **Same events** on all nodes | Sync protocol + causal frontier |
-| `apply/2` is **deterministic** | Developer's responsibility |
-| Result: **identical state** everywhere | Mathematical certainty |
+- Same events + same total order → **identical read model** on every node
+- Projection tables are truncated and replayed from scratch when needed
+- Per-aggregate incremental rebuilds as an optimization (only replay affected aggregates)
 
 </v-click>
 
@@ -651,7 +766,27 @@ end
 
 # Aggregate Rebuild Flow
 
-<AggregateFlow />
+```mermaid {scale: 0.8}
+graph LR
+    ES["Event Store<br/>(unordered)"]:::store --> SO["Sort by<br/>total order"]:::sort
+    SO --> R["Replay through<br/>apply/2"]:::replay
+    R --> P["Update<br/>projection"]:::proj
+
+    classDef store fill:#6d28d9,stroke:#a855f7,stroke-width:2px,color:#fff
+    classDef sort fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
+    classDef replay fill:#db2777,stroke:#ec4899,stroke-width:2px,color:#fff
+    classDef proj fill:#16a34a,stroke:#22c55e,stroke-width:2px,color:#fff
+```
+
+<v-click>
+
+<div class="mt-4 text-center text-lg">
+
+**Same events + same total order = identical state on every node**
+
+</div>
+
+</v-click>
 
 ---
 layout: section
@@ -665,7 +800,20 @@ How nodes find each other and agree
 
 # The Sync Protocol
 
-<SyncFlow />
+```mermaid {scale: 0.75}
+sequenceDiagram
+    participant A as Node A
+    participant B as Node B
+
+    A->>B: State {frontier: {A:3}}
+    B->>A: State {frontier: {B:2}}
+    Note over A,B: Compare frontiers — each is missing the other's events
+    A->>B: EventBatch [A₁, A₂, A₃]
+    B->>A: EventBatch [B₁, B₂]
+    Note over A: Validate, check causal deps, advance frontier
+    Note over B: Validate, check causal deps, advance frontier
+    Note over A,B: ✓ Both now have frontier {A:3, B:2} — Converged!
+```
 
 ---
 
@@ -708,7 +856,7 @@ Tracking what we *contiguously* have from each origin
 
 1. All nodes apply events in the **same total order**
 2. Aggregates are **deterministic** (replay = same state)
-3. Projections are **deterministic** (same events → same output)
+3. Projections are **deterministic** (same events → same read model)
 4. Sync protocol ensures all nodes **eventually see all events**
 
 </v-clicks>
@@ -722,7 +870,7 @@ Tracking what we *contiguously* have from each origin
 
 - **Idempotent merge**: receiving the same event twice changes nothing
 - **Commutative merge**: order of syncing doesn't matter
-- **Monotonic frontier**: it only moves forward, never backwards — like a ratchet
+- **Monotonic frontier**: only moves forward, never backwards — like a ratchet
 - **Write-gating**: nodes must be caught up before they can write
 
 </v-clicks>
@@ -773,8 +921,8 @@ layout: section
 
 <v-clicks>
 
-- Same `execute/2` + `apply/2` pattern
-- Projections are just deterministic functions
+- Same `execute/2` + `apply/2` aggregate pattern
+- Projections still `handle` events with side effects
 - No CRDT expertise required
 - Domain conflict resolution via DAG inspection
 - Write-gating protects against stale writes
