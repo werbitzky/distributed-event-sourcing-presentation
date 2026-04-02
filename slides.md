@@ -327,15 +327,15 @@ Now they reconnect and discover each other's setlists. A:3 (September) and B:1 (
 
 ---
 
-# But Wait — You Can't Un-Queue a Song 🕺
+# Events Are Immutable. Speaker Blasts Are Not Rewindable. 🕺
 
-Here's the thing that makes this hard. Each floor's setlist is a sequence of **immutable facts** — local events that happened on that floor, numbered contiguously: A:1, A:2, A:3...
+Two different kinds of "can't undo" here — don't mix them up:
 
 <v-clicks>
 
-- Floor A's setlist (A:1 through A:4) is **settled**. Those events happened. You can't remove A:3 (September) from Floor A's history.
-- Floor B's setlist (B:1, B:2) is equally settled. Gary's Macarena is an immutable fact.
-- Each floor's setlist is like a **separate append-only log per origin** — the engine groups events by which floor created them, in their original contiguous sequence.
+- Each floor's setlist is a sequence of **immutable events** — facts that were queued on that floor, numbered contiguously: A:1, A:2, A:3... You could queue a *new* event that cancels one (like "remove September"), but you can't erase the fact that A:3 happened. The log is **append-only**.
+- Meanwhile, Floor A's speakers already **blasted** September. That's an irreversible handler side effect. The sound waves left the building. You can't un-blast a speaker.
+- Each floor's setlist is a **separate append-only log per origin** — the engine groups events by which floor created them, in their original contiguous sequence.
 
 </v-clicks>
 
@@ -343,7 +343,7 @@ Here's the thing that makes this hard. Each floor's setlist is a sequence of **i
 
 <div class="mt-4 concept-card">
 
-A **frontier** is each floor's bookmark of how far into each origin's setlist it has seen: "I know about A:1 through A:4, and B:1 through B:2." It tracks knowledge **per origin**, and it only moves **forward** — this is **monotonic**. You can't un-learn that September was queued. You can only learn *more*.
+A **frontier** is each floor's bookmark of how far into each origin's setlist it has received: "I have entries A:1 through A:4, and B:1 through B:2." It tracks received entries **per origin**, and it only moves **forward** — this is **monotonic**. You can't un-receive an event. You can only receive *more*.
 
 </div>
 
@@ -401,7 +401,7 @@ layout: section
 - In a distributed club, **there is no master clock**. Each floor's clock drifts. The boat's clock is in a different timezone. NTP will betray you.
 - The *only* way Floor B can know what Floor A queued is by **receiving a message** from it.
 - If Floor B hasn't received any of Floor A's setlist entries, then from B's perspective, **Floor A's events don't exist yet**.
-- What matters isn't *when* a track was queued — it's **what the floor had heard** when it made its choice.
+- What matters isn't *when* a track was queued — it's **which entries the floor had received** when it made its choice.
 
 </v-clicks>
 
@@ -424,7 +424,7 @@ Two events are concurrent if neither could have influenced the other — no mess
 
 - **Wall clock**: "This track was queued at 23:03:22" — but whose clock? The boat's is 47 minutes behind.
 - **Logical clock**: "This track was queued *after* I received Floor A's setlist entry #3" — precise, unforgeable
-- A logical clock doesn't measure *time*. It measures **causal knowledge** — what a floor had heard.
+- A logical clock doesn't measure *time*. It measures **causal knowledge** — which entries a floor had received.
 
 </v-clicks>
 
@@ -807,7 +807,7 @@ Together: BLAKE3 = **integrity** (the ticket is genuine), Ed25519 = **authentici
 
 # Write-Gated Execution
 
-A floor can only queue a new track if it's caught up to the **common frontier** — you can't pick the next song if you haven't heard what's already been played
+A floor can only queue a new track if it's caught up to the **common frontier** — you can't add to the playlist if you haven't received all the entries that every other floor already knows about
 
 ```elixir
 case Disco.execute(floor, %QueueTrack{title: "Boogie Wonderland"},
@@ -1065,9 +1065,9 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 <v-clicks>
 
-- Only tracks with **all prior tracks** present are safe to replay — you might miss context
-- As missing tracks arrive, the frontier **collapses forward** automatically
-- When track 4 from B arrives → frontier jumps to 5 (absorbing buffered 5), then waits for 6
+- Only entries with **all prior entries** from that origin present are safe to process — you might miss causal context
+- As missing entries arrive, the frontier **collapses forward** automatically
+- When entry B:4 arrives → frontier jumps to 5 (absorbing buffered B:5), then waits for B:6
 
 </v-clicks>
 
@@ -1137,7 +1137,7 @@ layout: section
 - **No coordinator** — DJ Commanded is on vacation
 - **Concurrent writes** — vector clocks track causality
 - **Deterministic convergence** — not eventual "maybe"
-- **Monotonic frontier** — the past is settled, the future converges
+- **Monotonic frontier** — received knowledge only grows
 - **Cryptographic integrity** — tamper-proof events
 
 </v-clicks>
