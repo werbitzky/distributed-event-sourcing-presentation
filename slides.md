@@ -25,14 +25,14 @@ fonts:
 ## A Disco Story About Distributed Event Sourcing
 
 <div class="abs-br m-6 text-sm opacity-50">
-  Featuring vector clocks, gossip protocols, and questionable music taste
+  Featuring vector clocks, gossip protocols, and one very persistent guy in a Hawaiian shirt
 </div>
 
 ---
 layout: section
 ---
 
-# Act I — The Golden Age
+# Act I — The Golden Age 🎧
 
 *In which DJ Commanded keeps the dance floor in perfect sync*
 
@@ -42,15 +42,17 @@ layout: section
 
 One club. One DJ. One playlist. Every dancer hears the same music in the same order. Paradise.
 
+There's this guy in a Hawaiian shirt — let's call him **Gary** — who keeps requesting Macarena. DJ Commanded handles it like a pro: one queue, one decision-maker. "Sorry Gary, we're doing Bee Gees tonight." Gary sits down. Order is maintained.
+
 <v-click>
 
-DJ Commanded's secret? **Event sourcing.** Every track that gets queued is an immutable fact. The playlist is rebuilt by replaying those facts in order. Simple. Elegant. One turntable to rule them all.
+DJ Commanded's secret? **Event sourcing.** Every track that gets queued is an immutable fact. The playlist is rebuilt by replaying those facts in order. One turntable to rule them all.
 
 </v-click>
 
 <v-click>
 
-<div class="border border-slate-600 rounded-xl p-5 bg-slate-800/50 mt-4">
+<div class="border border-slate-600 rounded-xl p-5 bg-slate-800/50 mt-3">
   <div class="text-center text-slate-400 font-bold mb-3 text-lg">🎧 DJ Commanded's Setup</div>
   <div class="flex items-center justify-center gap-3 mb-3">
     <div class="border border-cyan/40 rounded-lg px-3 py-1.5 text-cyan text-sm">Request</div>
@@ -62,13 +64,6 @@ DJ Commanded's secret? **Event sourcing.** Every track that gets queued is an im
     <div class="border border-pink/40 rounded-lg px-3 py-1.5 text-pink text-sm">EventStore</div>
     <span class="text-slate-500">&#x2192;</span>
     <div class="border border-green/40 rounded-lg px-3 py-1.5 text-green text-sm">Now Playing 📺</div>
-  </div>
-  <div class="flex items-center justify-center gap-2 text-sm text-slate-400">
-    <span>One process per playlist</span>
-    <span class="text-slate-600">|</span>
-    <span>Sequential track numbers</span>
-    <span class="text-slate-600">|</span>
-    <span>Single source of truth</span>
   </div>
 </div>
 
@@ -109,7 +104,7 @@ end
 
 # Projections: The "Now Playing" Screen
 
-Projections are **not pure functions** — they write to databases and have side effects. They use `handle/2` (via the `project` macro), not `apply/2`.
+Projections use `handle/2` (via the `project` macro), not `apply/2`. They write to databases — **side effects included**. They can't just be replayed; they need to be **torn down and rebuilt from scratch**.
 
 ```elixir
 defmodule NowPlayingProjector do
@@ -122,16 +117,6 @@ defmodule NowPlayingProjector do
 end
 ```
 
-<v-click>
-
-<div class="mt-4 concept-card">
-
-**Key difference from aggregates**: projections can't just be "replayed" — they need to be **torn down** (tables truncated) and **rebuilt from scratch** by replaying all events.
-
-</div>
-
-</v-click>
-
 ---
 layout: center
 ---
@@ -140,10 +125,10 @@ layout: center
 
 <v-click>
 
-<div class="mt-6 text-2xl text-center opacity-70">
+<div class="mt-4 text-xl text-center opacity-70">
 
-The club gets too popular. They open a second floor across town.<br/>
-And a third on someone's phone. And DJ Commanded can't be everywhere.
+The club is packed. Management opens **Floor B** across the river.<br/>
+And **Floor C** on a boat. (Gary's idea. Don't ask.)
 
 </div>
 
@@ -153,7 +138,8 @@ And a third on someone's phone. And DJ Commanded can't be everywhere.
 
 <div class="mt-4 text-lg text-center opacity-50">
 
-This is where our story takes a dark turn.
+DJ Commanded can't be on three floors at once.<br/>
+And Gary just walked into Floor B with a smile on his face.
 
 </div>
 
@@ -163,67 +149,82 @@ This is where our story takes a dark turn.
 layout: section
 ---
 
-# Act II — The Club Expands
+# Act II — The Club Expands 🔥
 
 *In which we open new dance floors and everything goes horribly wrong*
 
 ---
 
-# The Problem With Multiple Floors
+# Three Floors, Zero Coordination
 
-Floor A is downtown. Floor B is across the river. Floor C is on a boat (don't ask). There is no single DJ anymore.
+Floor A is downtown — deep into a curated funk set. The crowd is vibing.
 
-<div class="grid grid-cols-2 gap-8 mt-4">
-<div>
+Floor B is across the river — Gary has taken over the request queue. It's wall-to-wall Macarena remixes. The bartender is crying.
 
-### What we lose
-
-<v-clicks>
-
-- No single process per playlist
-- No sequential track numbers
-- No coordinator to decide what plays next
-- No "one true" playlist
-
-</v-clicks>
-
-</div>
-<div>
-
-### What we want
-
-<v-clicks>
-
-- **Local-first** — each floor works independently, even offline. The boat has terrible WiFi.
-- **No coordinator** — no single point of failure
-- **Concurrent writes** — multiple floors queue tracks at the same time
-- **Eventual convergence** — all floors *eventually* agree on the same playlist
-
-</v-clicks>
-
-</div>
-</div>
-
----
-
-# Diverging Timelines ⏳
-
-When one DJ runs the show, there's one timeline. Everyone agrees on what was played and in what order. But with two independent floors...
-
-<v-clicks>
-
-- Each floor builds its own **timeline** — its own sequence of tracks
-- These timelines **diverge** the moment floors stop talking to each other
-- Each floor makes decisions based on **its own version of reality** — which may be incomplete
-- When the floors reconnect, their timelines must be **reconciled** — but they might contradict each other
-
-</v-clicks>
+Floor C is on the boat. The WiFi cut out an hour ago. They're playing whatever was cached. Nobody knows what year it is.
 
 <v-click>
 
-<div class="mt-4 concept-card text-center">
+<div class="mt-4 concept-card">
 
-This is *the* fundamental problem of distributed systems: **there is no single timeline**. Every floor lives in its own present, with its own partial view of the past. When these parallel realities collide — how do you merge them into one playlist everyone agrees on?
+Each floor has its own **timeline** — its own sequence of events. These timelines **diverge** the moment floors stop talking. Each floor makes decisions based on **its own version of reality**. And reality, it turns out, is a matter of perspective.
+
+</div>
+
+</v-click>
+
+---
+
+# What Each Floor Sees
+
+<div class="grid grid-cols-3 gap-4 mt-4">
+<div class="border border-cyan/30 rounded-lg p-4 bg-cyan/5">
+
+### Floor A 🟦
+
+*Mood: sophisticated*
+
+1. Stayin' Alive
+2. Night Fever
+3. September
+4. Le Freak
+
+The crowd is deep in a groove. Someone orders a martini.
+
+</div>
+<div class="border border-orange/30 rounded-lg p-4 bg-orange/5">
+
+### Floor B 🟧
+
+*Mood: chaos*
+
+1. Stayin' Alive
+2. Night Fever
+3. Macarena
+4. Macarena (Remix)
+
+Gary is unstoppable. Two people have left.
+
+</div>
+<div class="border border-purple/30 rounded-lg p-4 bg-purple/5">
+
+### Floor C 🟣
+
+*Mood: confused*
+
+1. Stayin' Alive
+2. Night Fever
+
+WiFi died after track 2. The boat is adrift in more ways than one.
+
+</div>
+</div>
+
+<v-click>
+
+<div class="mt-4 text-center text-lg">
+
+Three floors. Three realities. Tracks 1-2 are the same everywhere — that's the <strong>shared past</strong>. Everything after? Diverged.
 
 </div>
 
@@ -238,53 +239,79 @@ layout: center
 <v-click>
 
 <div class="mt-2 text-lg text-center opacity-80 mb-6">
-Floor A and Floor B have been operating independently all night. The playlist had 10 tracks.<br/>
-Now they reconnect...
-</div>
-
-<div class="flex justify-center items-start gap-12">
-  <div class="flex flex-col items-center gap-2">
-    <div class="text-cyan font-bold text-lg">Floor A's reality</div>
-    <div class="border border-cyan/30 rounded-lg px-5 py-3 bg-cyan/5 text-center">
-      Track 11: Stayin' Alive<br/>
-      Track 12: Night Fever
-    </div>
-  </div>
-  <div class="flex flex-col items-center gap-2 mt-8">
-    <div class="text-3xl text-pink font-bold">💥</div>
-  </div>
-  <div class="flex flex-col items-center gap-2">
-    <div class="text-orange font-bold text-lg">Floor B's reality</div>
-    <div class="border border-orange/30 rounded-lg px-5 py-3 bg-orange/5 text-center">
-      Track 11: I Will Survive<br/>
-      Track 12: Funkytown
-    </div>
-  </div>
+The WiFi comes back. All three floors reconnect. Their playlists are... different.
 </div>
 
 </v-click>
 
 <v-click>
 
-<div class="mt-6 text-xl text-center">
-Both timelines are valid. Both floors acted correctly with the information they had.<br/>
-But track 11 can't be <strong>two songs at once</strong>. This is the conflict.
+<div class="mt-2 text-xl text-center">
+
+Floor A thinks track 3 is <span class="text-cyan font-bold">September</span>.<br/>
+Floor B thinks track 3 is <span class="text-orange font-bold">Macarena</span>.<br/>
+Floor C has no opinion on track 3. It's been playing <span class="text-purple font-bold">Night Fever on repeat</span>.
+
+</div>
+
+</v-click>
+
+<v-click>
+
+<div class="mt-6 text-lg text-center opacity-80">
+
+All three timelines are internally valid. Every floor acted correctly with the information it had. But track 3 can't be three songs at once. <strong>This is the conflict.</strong>
+
 </div>
 
 </v-click>
 
 ---
 
-# How Do You Resolve Diverging Timelines?
+# But Wait — You Can't Un-Dance a Song 🕺
+
+Here's the thing that makes this hard. It's not just about which track *should* be #3.
+
+<v-clicks>
+
+- On Floor A, 200 people **already danced** to September. That happened. You can't take it back.
+- On Floor B, Gary and 12 loyal followers **already danced** to Macarena. Also happened.
+- Those experiences are **settled history**. The crowd's memory is the frontier.
+
+</v-clicks>
+
+<v-click>
+
+<div class="mt-4 concept-card">
+
+A **frontier** is a bookmark: "everything up to this point has been played and experienced — it's settled." The frontier only moves **forward**. It never goes back. You can rearrange what's *coming up*, but you can never un-play what's already hit the speakers. This is **monotonic** — like a ratchet, or time itself.
+
+</div>
+
+</v-click>
+
+<v-click>
+
+<div class="mt-3 text-center text-lg">
+
+The **common frontier** is where *all* floors agree: "we've ALL played tracks 1-2." That's the bedrock. Everything after is up for reconciliation.
+
+</div>
+
+</v-click>
+
+---
+
+# How Do You Reconcile Diverged Timelines?
 
 Every distributed system must answer this. The approaches differ:
 
 <v-clicks>
 
-- **Avoid the problem**: use a single DJ (Commanded's approach — but now it's a bottleneck and a single point of failure)
-- **Last write wins**: whoever queued last gets to keep their track (simple, but you lose songs — and whose clock do you trust?)
-- **CRDTs**: design the playlist data structure so merging is always safe (powerful, but constrains what you can build)
-- **Deterministic total order**: agree on a single merged timeline that every floor computes independently — then replay everything in that order
+- **Avoid the problem**: hire a DJ for every floor (Commanded's approach — but expensive and a single point of failure)
+- **Last write wins**: whoever queued last keeps their track (simple, but Gary's Macarena wins by timestamp. Unacceptable.)
+- **CRDTs**: design the playlist so merging is always safe (powerful, but try building a CRDT ordered playlist)
+- **Deterministic total order**: merge all tracks into a single playlist that every floor computes independently — then rebuild from the common frontier
 
 </v-clicks>
 
@@ -292,7 +319,7 @@ Every distributed system must answer this. The approaches differ:
 
 <div class="mt-4 concept-card text-center">
 
-The last approach is what we'll explore. It doesn't avoid conflict — it gives every floor the same, deterministic way to resolve it. The timelines don't need to agree in real-time. They just need to converge to the same playlist *eventually*.
+The last approach is what we'll build. It doesn't avoid conflict — it gives every floor the same, deterministic way to resolve it. From the common frontier forward, everyone agrees on the order. Always.
 
 </div>
 
@@ -302,7 +329,7 @@ The last approach is what we'll explore. It doesn't avoid conflict — it gives 
 layout: section
 ---
 
-# Act III — The Science of Rhythm
+# Act III — The Science of Rhythm 🔬
 
 *In which we learn that timing is an illusion, but messages are real*
 
@@ -312,9 +339,9 @@ layout: section
 
 <v-clicks>
 
-- In a distributed club, **there is no master clock**. Each floor's clock drifts. NTP will betray you.
+- In a distributed club, **there is no master clock**. Each floor's clock drifts. The boat's clock is in a different timezone. NTP will betray you.
 - The *only* way Floor B can know what Floor A queued is by **receiving a message** from it.
-- If Floor B hasn't heard from Floor A, then from B's perspective, **A's tracks don't exist yet**.
+- If Floor B hasn't heard from Floor A, then from B's perspective, **Floor A's tracks don't exist yet**.
 - What matters isn't *when* a track was queued — it's **what the floor had heard** when it made its choice.
 
 </v-clicks>
@@ -324,7 +351,7 @@ layout: section
 <div class="mt-4 concept-card text-center">
 
 Lamport's insight (1978): **causality is defined by communication**.<br/>
-Two events are concurrent if neither could have influenced the other — no message traveled between them.
+Two events are concurrent if neither could have influenced the other — no message traveled between them. Floor A's September and Floor B's Macarena? Concurrent. Neither floor knew the other was queueing.
 
 </div>
 
@@ -336,7 +363,7 @@ Two events are concurrent if neither could have influenced the other — no mess
 
 <v-clicks>
 
-- **Wall clock**: "This track was queued at 23:03:22" — but whose clock? The boat's?
+- **Wall clock**: "This track was queued at 23:03:22" — but whose clock? The boat's is 47 minutes behind.
 - **Logical clock**: "This track was queued *after* I heard Floor A's track #3" — precise, unforgeable
 - A logical clock doesn't measure *time*. It measures **causal knowledge** — what a floor had heard.
 
@@ -358,7 +385,7 @@ Two events are concurrent if neither could have influenced the other — no mess
 
 # What Is a DAG?
 
-A **Directed Acyclic Graph** — sounds like a PhD thesis, but it's just a family tree of events 🌳
+A **Directed Acyclic Graph** — sounds intimidating, but it's just a family tree of events 🌳
 
 <v-clicks>
 
@@ -372,7 +399,9 @@ A **Directed Acyclic Graph** — sounds like a PhD thesis, but it's just a famil
 
 <div class="mt-4 concept-card">
 
-Each **queued track is a dot**, and **arrows show what that floor knew about** when it queued the track. Tracks with **no arrow between them** were queued independently — neither floor knew about the other's choice. We call these **concurrent**.
+Each **queued track is a dot**, and **arrows show what that floor had heard** when it queued. Tracks with **no arrow between them** were queued independently — neither floor knew about the other's choice. These are **concurrent**.
+
+The DAG makes the parallel realities visible. You can literally *see* where the timelines diverged and where they merge back.
 
 </div>
 
@@ -385,10 +414,11 @@ Each **queued track is a dot**, and **arrows show what that floor knew about** w
 ```mermaid {scale: 0.85}
 graph LR
     A1["🎵 Stayin' Alive"]:::nodeA --> A2["🎵 Night Fever"]:::nodeA
-    A2 --> A3["🎵 Le Freak"]:::nodeA
-    B1["🎵 I Will Survive"]:::nodeB --> B2["🎵 Funkytown"]:::nodeB
-    A2 -.->|synced| B2
-    B2 -.->|synced| A3
+    A2 --> A3["🎵 September"]:::nodeA
+    A3 --> A4["🎵 Le Freak"]:::nodeA
+    B1["🎵 Macarena"]:::nodeB --> B2["🎵 Funkytown"]:::nodeB
+    A2 -.->|synced| B1
+    B2 -.->|synced| A4
 
     classDef nodeA fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
     classDef nodeB fill:#ea580c,stroke:#f97316,stroke-width:2px,color:#fff
@@ -398,7 +428,7 @@ graph LR
 
 <div class="mt-2 text-center">
 
-**Night Fever** and **I Will Survive** are <span class="text-pink font-bold">concurrent</span> — neither floor knew about the other's pick. Dashed lines show where floors **synced** and shared their playlists.
+**September** and **Macarena** are <span class="text-pink font-bold">concurrent</span> — neither floor knew about the other's pick when they queued. The dashed lines show where gossip connected the timelines back together.
 
 </div>
 
@@ -408,7 +438,7 @@ graph LR
 
 # Vector Clocks — Intuition
 
-Each floor keeps a counter **per known floor**. Queue a track? Bump your own counter. Hear from another floor? Take the **component-wise max** — absorb their knowledge.
+Each floor keeps a counter **per known floor**. Queue a track? Bump your counter. Hear from another floor? Take the **component-wise max** — absorb their knowledge.
 
 <div class="grid grid-cols-2 gap-6 mt-4">
 <div>
@@ -419,7 +449,8 @@ Each floor keeps a counter **per known floor**. Queue a track? Bump your own cou
 |---|---|
 | Queue Stayin' Alive | `[A:1, B:0]` |
 | Queue Night Fever | `[A:2, B:0]` |
-| Sync ← B | `[A:2, B:2]` |
+| Queue September | `[A:3, B:0]` |
+| Sync ← B | `[A:3, B:2]` |
 
 </div>
 <div>
@@ -428,8 +459,8 @@ Each floor keeps a counter **per known floor**. Queue a track? Bump your own cou
 
 | Action | Clock |
 |---|---|
-| Queue I Will Survive | `[A:0, B:1]` |
-| Sync ← A | `[A:2, B:1]` |
+| Sync ← A (tracks 1-2) | `[A:2, B:0]` |
+| Queue Macarena | `[A:2, B:1]` |
 | Queue Funkytown | `[A:2, B:2]` |
 
 </div>
@@ -437,10 +468,10 @@ Each floor keeps a counter **per known floor**. Queue a track? Bump your own cou
 
 <v-click>
 
-<div class="mt-4 concept-card text-center">
+<div class="mt-3 concept-card text-center">
 
-**merge(a, b)** = component-wise max → `[A: max(2,2), B: max(0,2)]` = `[A:2, B:2]`<br/>
-Both floors end up knowing the full history of what's been queued!
+**merge(a, b)** = component-wise max → `[A: max(3,2), B: max(0,2)]` = `[A:3, B:2]`<br/>
+After syncing, both floors know the full history!
 
 </div>
 
@@ -450,7 +481,7 @@ Both floors end up knowing the full history of what's been queued!
 
 # Vector Clocks — Partial Order
 
-A **partial order** means: some pairs are comparable, but some aren't — like tasks on a Kanban board, some must go in sequence, others can be done in parallel
+A **partial order**: some pairs are comparable, some aren't — like tasks on a Kanban board
 
 <div class="grid grid-cols-2 gap-8 mt-2">
 <div>
@@ -467,7 +498,7 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 |---|---|
 | $VC_1 < VC_2$ | $e_1$ **happened before** $e_2$ |
 | $VC_1 > VC_2$ | $e_1$ **happened after** $e_2$ |
-| $VC_1 \parallel VC_2$ | **concurrent** — floors didn't know about each other |
+| $VC_1 \parallel VC_2$ | **concurrent** — floors were in different realities |
 
 </v-click>
 
@@ -478,8 +509,8 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 
 <v-clicks>
 
-- Merge is **commutative**: order doesn't matter ($a + b = b + a$)
-- Merge is **idempotent**: merging the same thing twice changes nothing (like pressing an already-lit elevator button)
+- Merge is **commutative**: doesn't matter who syncs first ($a + b = b + a$)
+- Merge is **idempotent**: hearing the same gossip twice changes nothing
 
 </v-clicks>
 
@@ -490,7 +521,7 @@ $$VC_1 \leq VC_2 \iff \forall k: VC_1[k] \leq VC_2[k]$$
 
 # The Playlist Problem
 
-A **partial order** leaves some tracks side-by-side (concurrent). But to **replay** the playlist — feeding tracks one by one through `apply/2` to rebuild the queue — we need a **total order**: a single playlist where every track has a definite position.
+Concurrent tracks are side-by-side — no inherent order between them. But to **replay** the playlist — feeding tracks through `apply/2` to rebuild the queue — we need a **total order**: one playlist where every track has a definite position.
 
 <v-click>
 
@@ -512,7 +543,7 @@ $$\text{order}(e) = \Big(\sum_{k} VC(e)[k],\;\; \text{origin}(e),\;\; \text{seq}
 
 <v-click>
 
-This gives us a mathematically proven strict total order: **every pair is ordered**, and **every floor computes the same playlist** independently. No arguments about who picked what first.
+Every floor computes this independently and gets **the same result**. No arguments. No votes. Pure math.
 
 </v-click>
 
@@ -523,20 +554,21 @@ This gives us a mathematically proven strict total order: **every pair is ordere
 ```mermaid {scale: 0.75}
 graph LR
     subgraph dag["DAG (who knew what)"]
-        A1["🎵 Stayin' Alive Σ=1"]:::nodeA --> A2["🎵 Night Fever Σ=2"]:::nodeA
-        B1["🎵 I Will Survive Σ=1"]:::nodeB --> B2["🎵 Funkytown Σ=4"]:::nodeB
-        A2 -.-> B2
-        A2 --> A3["🎵 Le Freak Σ=5"]:::nodeA
-        B2 -.-> A3
+        A1["Stayin' Alive Σ=1"]:::nodeA --> A2["Night Fever Σ=2"]:::nodeA
+        A2 --> A3["September Σ=3"]:::nodeA
+        B1["Macarena Σ=3"]:::nodeB --> B2["Funkytown Σ=4"]:::nodeB
+        A3 -.-> B2
+        B2 -.-> A4["Le Freak Σ=7"]:::nodeA
     end
 
     subgraph total["The Universal Playlist 🪩"]
         T1["1. Stayin' Alive"]:::nodeA
-        T2["2. I Will Survive"]:::nodeB
-        T3["3. Night Fever"]:::nodeA
-        T4["4. Funkytown"]:::nodeB
-        T5["5. Le Freak"]:::nodeA
-        T1 --> T2 --> T3 --> T4 --> T5
+        T2["2. Night Fever"]:::nodeA
+        T3["3. September"]:::nodeA
+        T4["4. Macarena"]:::nodeB
+        T5["5. Funkytown"]:::nodeB
+        T6["6. Le Freak"]:::nodeA
+        T1 --> T2 --> T3 --> T4 --> T5 --> T6
     end
 
     classDef nodeA fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
@@ -547,7 +579,35 @@ graph LR
 
 <div class="text-center mt-2">
 
-Stayin' Alive and I Will Survive both have Σ=1 → tiebreak by floor UUID → A < B → **Stayin' Alive goes first**. Every floor computes this same playlist. The conflict is resolved. 🎶
+September and Macarena both have Σ=3 → tiebreak by floor UUID → A < B → **September goes first**. Gary loses. Every floor agrees. The crowd rejoices. 🎶
+
+</div>
+
+</v-click>
+
+---
+
+# Concurrent Groups & The Common Frontier
+
+The common frontier — tracks 1-2, the ones **all** floors had already played — is the bedrock. Everything above it gets replayed in total order.
+
+<v-click>
+
+<div class="mt-2 concept-card">
+
+**What happens to Gary's Macarena?** It doesn't disappear — it's still in the playlist! But it gets slot 4, after September. The crowd on Floor A never danced to Macarena, but now it shows up in their future queue. Floor B already danced to it at position 3, but after rebuild it's at position 4 — the *experience* happened, the *canonical position* changed.
+
+Crucially: the **common frontier** (tracks 1-2) is **never rearranged**. Everyone already danced to those. The reconciliation only touches what came *after* the point where timelines diverged.
+
+</div>
+
+</v-click>
+
+<v-click>
+
+<div class="mt-3 text-center text-lg">
+
+The past is settled. The future is negotiable. The frontier is the boundary between them.
 
 </div>
 
@@ -578,19 +638,10 @@ An **imaginary redesign** of Commanded for the distributed world
 - Same vocabulary: **aggregates, commands, events, projections**
 - But events carry **vector clocks** — their causal context
 - Every floor computes the **same deterministic total order**
-- No DJ. No coordinator. No leader election. No single point of failure.
+- Reconciliation starts from the **common frontier** — the settled past
+- No DJ. No coordinator. No single point of failure.
 
 </v-clicks>
-
-<v-click>
-
-<div class="mt-4 concept-card">
-
-**Why "Disco"?** Short for **dis**tributed **co**nsensus. But also — a dance floor with no DJ. Each floor queues its own tracks. The playlists propagate through gossip. Eventually, every floor plays the same tracks in the same order. No choreographer required.
-
-</div>
-
-</v-click>
 
 ---
 
@@ -646,7 +697,7 @@ Every queued track carries a **backstage pass** — its full causal context
 
 <div class="mt-2 concept-card">
 
-**BLAKE3** (content_hash) — a cryptographic fingerprint. Any tampering produces a completely different hash. Like a holographic seal on a concert ticket. **Ed25519** (signature) — a digital wax seal. Proves which floor created this event and that nobody altered it. Each floor signs with a secret key; others verify with its public key.
+**BLAKE3** (content_hash) — a cryptographic fingerprint. Any tampering produces a completely different hash. Like a holographic seal on a concert ticket. **Ed25519** (signature) — a digital wax seal. Proves which floor queued this and that nobody altered it.
 
 Together: BLAKE3 = **integrity** (the ticket is genuine), Ed25519 = **authenticity** (I know who issued it). In a club with no bouncer, this is how floors trust each other.
 
@@ -658,26 +709,24 @@ Together: BLAKE3 = **integrity** (the ticket is genuine), Ed25519 = **authentici
 
 # Write-Gated Execution
 
-A floor can only queue a new track if it's caught up on what others have queued
+A floor can only queue a new track if it's caught up to the **common frontier** — you can't pick the next song if you haven't heard what's already been played
 
 ```elixir
 case Disco.execute(floor, %QueueTrack{title: "Boogie Wonderland"},
        aggregate_id: "main-playlist") do
   {:ok, events} ->
-    # Track stamped with current vector clock
-    # Gossip it to other floors
+    # Track stamped with current vector clock, gossiped to other floors
 
   {:error, :not_caught_up} ->
-    # Floor is behind — must sync first
-    # No stale picks on the dance floor!
+    # Floor is behind — must sync first. No stale picks!
 end
 ```
 
 <v-click>
 
-### Common Frontier
+### The Common Frontier — Formally
 
-A **frontier** is a bookmark per floor: "I've heard up to track 5 from Floor A, track 3 from Floor B." The **common frontier** is the minimum across all connected floors — "everyone has *at least* heard this much":
+A **frontier** is a bookmark per floor: "I've heard up to track 5 from Floor A, track 3 from Floor B." The **common frontier** is the minimum across all connected floors — the "everyone has at least heard this much" watermark:
 
 $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
 
@@ -687,7 +736,7 @@ $$\text{common\_frontier}[k] = \min_{p \in \text{peers}} \text{frontier}_p[k]$$
 layout: section
 ---
 
-# Act V — The Fine Print
+# Act V — The Fine Print 📋
 
 *In which we admit that even Disco requires some choreography*
 
@@ -736,9 +785,8 @@ The complexity doesn't disappear — it *moves*
 <v-clicks>
 
 - Every operation must be commutative, associative, idempotent
-- Hard to design — try building a CRDT playlist with ordering
+- Hard to design — try building a CRDT ordered playlist. (Spoiler: it's a research paper.)
 - But once designed: **zero coordination needed**
-- Works with completely unordered operations
 
 </v-clicks>
 
@@ -749,9 +797,8 @@ The complexity doesn't disappear — it *moves*
 
 <v-clicks>
 
-- The engine provides the hard part: vector clocks, ordering, sync
-- The engine *itself* is CRDT-like — merge is commutative & idempotent, frontier is monotonic (only moves forward, like a ratchet)
-- Individual projections don't need CRDT properties
+- The engine provides vector clocks, ordering, sync, frontiers
+- The engine *itself* is CRDT-like — merge is commutative & idempotent, frontier is monotonic
 - **But**: the developer must design domain logic for concurrent correctness
 
 </v-clicks>
@@ -780,10 +827,10 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 
 <div class="concept-card mt-2">
 
-**The double-booking**: Floor A queues "Stayin' Alive" as track 11. Floor B queues "I Will Survive" as track 11. Concurrently. Neither knew about the other.
+**The Gary problem**: Floor A queues September. Floor B queues Macarena. Concurrently. After total ordering, September is #3 and Macarena is #4. But what if your playlist has a "no duplicates" rule and Gary already queued Macarena on Floor A earlier? The aggregate's `execute/2` must handle this.
 
-- **With a CRDT**: you'd need a specially designed sequence type that handles concurrent inserts at the same position
-- **With total order**: both events replay in a fixed order. The aggregate sees the first insert, then the second — and must decide: append? interleave? reject duplicates?
+- **With a CRDT**: you'd need a specially designed sequence CRDT
+- **With total order**: the aggregate sees events in order and decides: keep both? skip the duplicate? The domain logic is yours to write.
 
 </div>
 
@@ -794,9 +841,9 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 <v-clicks>
 
 - The aggregate's `execute/2` must be **designed** for concurrent replay scenarios
-- The developer picks the strategy: *first-queued-wins*, *merge both*, *reject conflicts*
-- Concurrent groups are visible in the DAG — the domain can inspect them
-- The tradeoff: you reason about concurrency in **playlist terms** (do we play both songs?) rather than **algebraic terms** (is this operation commutative?)
+- The developer picks the strategy: *keep both*, *skip duplicates*, *reject conflicts*
+- Concurrent groups are visible in the DAG — inspect them to make domain decisions
+- The tradeoff: concurrency in **playlist terms** (play both songs?) not **algebraic terms** (is this commutative?)
 
 </v-clicks>
 
@@ -804,7 +851,7 @@ Concurrency doesn't go away — it becomes a **domain design problem**
 
 # Projections in Disco
 
-Just like Commanded: projections `handle` events and write to read models — **side effects included**. The contract: same events, same order, same "Now Playing" screen. Designing for concurrent correctness is the real work.
+Same as Commanded: projections `handle` events with **side effects**. Same contract: same events, same order, same "Now Playing" screen. When timelines merge, everything from the common frontier forward is **torn down and rebuilt** in total order.
 
 ```elixir
 defmodule NowPlayingProjector do
@@ -816,47 +863,11 @@ defmodule NowPlayingProjector do
 end
 ```
 
-<v-click>
-
-### Rebuild guarantees
-
-- When events arrive out of order or a concurrent branch merges, projections are **torn down and rebuilt** in the correct total order
-- Same events + same order → **identical "Now Playing" screen** on every floor
-- Per-aggregate incremental rebuilds as an optimization
-
-</v-click>
-
----
-
-# Aggregate Rebuild Flow
-
-```mermaid {scale: 0.8}
-graph LR
-    ES["🗄️ Event Store<br/>(unordered tracks)"]:::store --> SO["📋 Sort by<br/>total order"]:::sort
-    SO --> R["🔄 Replay through<br/>apply/2"]:::replay
-    R --> P["📺 Update<br/>Now Playing"]:::proj
-
-    classDef store fill:#6d28d9,stroke:#a855f7,stroke-width:2px,color:#fff
-    classDef sort fill:#0891b2,stroke:#06b6d4,stroke-width:2px,color:#fff
-    classDef replay fill:#db2777,stroke:#ec4899,stroke-width:2px,color:#fff
-    classDef proj fill:#16a34a,stroke:#22c55e,stroke-width:2px,color:#fff
-```
-
-<v-click>
-
-<div class="mt-4 text-center text-lg">
-
-**Same tracks + same playlist order = identical "Now Playing" on every floor** 🪩
-
-</div>
-
-</v-click>
-
 ---
 layout: section
 ---
 
-# Act VI — The Gossip Network
+# Act VI — The Gossip Network 🍻
 
 *In which dance floors learn to share playlists over drinks*
 
@@ -868,10 +879,10 @@ In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share
 
 <v-clicks>
 
-- Each floor periodically sidles up to another floor and says: "here's what I've heard so far" (its **frontier** — a bookmark per origin)
+- Each floor periodically sidles up to another floor: "here's what I've heard so far" (its **frontier**)
 - The other floor checks: "you're missing some bangers, I'm missing some of yours"
-- They swap what the other is missing — then both have a fuller picture
-- This spreads **like an epidemic**: one floor tells two, those two tell four, and soon *every floor* has heard everything — no central broadcaster needed
+- They swap what the other is missing — both end up with a fuller picture
+- This spreads **like an epidemic**: one floor tells two, those two tell four, and soon *every floor* has heard everything — no announcer needed
 
 </v-clicks>
 
@@ -879,7 +890,7 @@ In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share
 
 <div class="mt-4 concept-card">
 
-**Why gossip?** No central broker. No leader election. Floors join and leave freely. If the boat floor goes offline and comes back three hours later, it just gossips with whoever is around. Like showing up late to a party — someone will always fill you in. 🍻
+**Why gossip?** No central broker. No leader election. Floors join and leave freely. The boat floor went offline for three hours? When it comes back, it gossips with whoever is around and catches up. Like showing up late to a party — someone will always fill you in. 🍻
 
 </div>
 
@@ -889,7 +900,7 @@ In distributed systems, **gossip** (or **epidemic protocol**) is how nodes share
 
 # The Sync Protocol
 
-Gossip in action: floors exchange **frontiers**, then send the tracks the other is missing
+Gossip in action: floors exchange frontiers, then send the tracks the other is missing
 
 ```mermaid {scale: 0.75}
 sequenceDiagram
@@ -900,8 +911,8 @@ sequenceDiagram
     A->>B: "I've heard A:3 tracks"
     B->>A: "I've heard B:2 tracks"
     Note over A,B: 2. Compare — each is missing the other's picks
-    A->>B: Here's [Stayin' Alive, Night Fever, Le Freak]
-    B->>A: Here's [I Will Survive, Funkytown]
+    A->>B: Here's [Stayin' Alive, Night Fever, September]
+    B->>A: Here's [Macarena, Funkytown]
     Note over A: 3. Validate, advance frontier
     Note over B: 3. Validate, advance frontier
     Note over A,B: ✓ Both now at [A:3, B:2] — same playlist!
@@ -909,14 +920,14 @@ sequenceDiagram
 
 ---
 
-# Causal Frontier
+# The Causal Frontier — In Detail
 
-The frontier tracks what we have from each floor — but only the **contiguous** part (no gaps). Think of a book series: you've read volumes 1 through 5, so your frontier is 5. If you have volume 7 but not 6, you can't move forward.
+The frontier tracks what we have from each floor — but only the **contiguous** part (no gaps). Like a book series: you've read volumes 1 through 5, so your frontier is 5. If you have volume 7 but not 6, you can't move forward.
 
 ```elixir
 %CausalFrontier{
   contiguous: %{"floor-A" => 5, "floor-B" => 3},  # all tracks 1..5 from A, 1..3 from B
-  above: %{"floor-B" => [5, 7]}                    # have 5 and 7, but missing 4 and 6
+  above: %{"floor-B" => [5, 7]}                    # have 5 and 7, missing 4 and 6
 }
 ```
 
@@ -932,7 +943,7 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 ---
 
-# Convergence Properties
+# Convergence — Why It Works
 
 <div class="grid grid-cols-2 gap-8">
 <div>
@@ -941,8 +952,8 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 <v-clicks>
 
-1. All floors apply events in the **same total order**
-2. Aggregates are **deterministic** (replay = same playlist)
+1. All floors replay events in the **same total order**
+2. Aggregates are **deterministic** (same events → same playlist)
 3. Projections are **deterministic** (same events → same "Now Playing")
 4. Gossip ensures all floors **eventually hear all tracks**
 
@@ -956,8 +967,8 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 <v-clicks>
 
 - **Idempotent merge**: hearing the same track twice changes nothing
-- **Commutative merge**: order of syncing doesn't matter
-- **Monotonic frontier**: only moves forward, like a ratchet
+- **Commutative merge**: doesn't matter who syncs first
+- **Monotonic frontier**: only moves forward — you can't un-dance September
 - **Write-gating**: floors must be caught up before they can queue
 
 </v-clicks>
@@ -967,9 +978,9 @@ The frontier tracks what we have from each floor — but only the **contiguous**
 
 <v-click>
 
-<div class="mt-6 text-center concept-card">
+<div class="mt-4 text-center concept-card">
 
-**Eventual Consistency**: Given that all floors eventually hear all tracks, and all apply the same deterministic total ordering, all floors converge to the same playlist. Mathematically proven — not a hope, a guarantee.
+**Eventual Consistency**: Given that all floors eventually hear all tracks, and all apply the same total ordering, every floor converges to the same playlist. Mathematically proven — not a hope, a guarantee. Even the boat.
 
 </div>
 
@@ -993,10 +1004,10 @@ layout: section
 <v-clicks>
 
 - **Local-first** — every floor works offline (even the boat)
-- **No coordinator** — no single point of failure
+- **No coordinator** — DJ Commanded is on vacation
 - **Concurrent writes** — vector clocks track causality
 - **Deterministic convergence** — not eventual "maybe"
-- **Mathematically grounded** — proven properties
+- **Monotonic frontier** — the past is settled, the future converges
 - **Cryptographic integrity** — tamper-proof events
 
 </v-clicks>
@@ -1010,10 +1021,10 @@ layout: section
 
 - Same `execute/2` + `apply/2` aggregate pattern
 - Projections still `handle` events with side effects
-- No CRDT expertise required (but honest about the tradeoffs)
-- Domain conflict resolution via DAG inspection
-- Write-gating protects against stale picks
-- Gossip handles the complexity
+- Honest about the tradeoffs — domain design is your job
+- Concurrent groups visible in the DAG
+- Write-gating prevents stale picks
+- Gossip handles the rest
 
 </v-clicks>
 
@@ -1024,11 +1035,11 @@ layout: section
 layout: center
 ---
 
-# DJ Commanded can finally retire. 🎧→🏖️
+# DJ Commanded retires to Ibiza. 🎧→🏖️
 
 # The dance floor runs itself now.
 
-<div class="mt-8 text-lg opacity-70 text-center">
+<div class="mt-6 text-lg opacity-70 text-center">
 
 Same familiar dance moves. <br/>
 New mathematical guarantees. <br/>
@@ -1036,14 +1047,20 @@ No DJ required — just Disco. 🪩
 
 </div>
 
-<div class="mt-8 text-sm opacity-50 text-center">
+<div class="mt-6 text-sm opacity-50 text-center">
 
-(Remember: Disco is imaginary. The math and concepts are real.<br/>
-If someone builds this for Elixir, the name is non-negotiable.)
+Gary still requests Macarena. But now it ends up at position 4,<br/>
+deterministically, on every floor, forever. As it should be.
 
 </div>
 
-<div class="mt-6 text-sm opacity-50 text-center">
+<div class="mt-4 text-sm opacity-40 text-center">
+
+(Disco is imaginary. The math is real. If someone builds it: the name is non-negotiable.)
+
+</div>
+
+<div class="mt-4 text-sm opacity-50 text-center">
 
 Thank you! 🕺
 
